@@ -16,10 +16,10 @@
   .pipe { display:flex; gap:4px; overflow-x:auto; padding:4px; }
   .pipe button { flex:1; min-width:96px; position:relative; padding:10px 8px 10px 16px; font-size:11.5px; font-weight:750; border:none; cursor:pointer; color:var(--c-ink3); background:var(--c-soft); clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%); transition:all .18s; white-space:nowrap; }
   .pipe button:first-child { clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%); border-radius:10px 0 0 10px; padding-left:12px; }
-  .pipe button.done { background:#e0e7ff; color:#4338ca; }
-  .pipe button.cur { background:linear-gradient(135deg,#4f46e5,#6366f1); color:#fff; }
+  .pipe button.done { background:#dcfce7; color:#15803d; }
+  .pipe button.cur { background:linear-gradient(135deg,#16a34a,#22c55e); color:#fff; }
   .pipe button:hover:not(.cur) { filter:brightness(.96); }
-  .dark .pipe button.done { background:rgba(99,102,241,.22); color:#c7d2fe; }
+  .dark .pipe button.done { background:rgba(34,197,94,.2); color:#bbf7d0; }
 
   /* Follow-up steps */
   .step { display:flex; gap:14px; padding:16px 20px; position:relative; }
