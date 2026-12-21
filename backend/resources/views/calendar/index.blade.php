@@ -57,6 +57,11 @@
 .cal-pill-more { background:#f1f5f9 !important; color:#64748b !important; border:1px solid #e2e8f0 !important; }
 .dark .cal-pill-more { background:#1e293b !important; color:#94a3b8 !important; border-color:#334155 !important; }
 .cal-pill-icon { font-size:9px; flex-shrink:0; line-height:1; }
+/* Multi-day task: one bar running through the days (cells have 6px side padding + a 1px border) */
+.cal-pill.is-span { max-width:none; }
+.cal-pill.is-span.cont-left  { margin-left:-6px; padding-left:6px; border-left-width:0 !important; border-top-left-radius:0; border-bottom-left-radius:0; }
+.cal-pill.is-span.cont-right { margin-right:-7px; border-right-width:0 !important; border-top-right-radius:0; border-bottom-right-radius:0; }
+.cal-pill-step { font-weight:600; opacity:.85; }
 
 /* ── Legend bar ── */
 .cal-legend { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; background:#fff; border-radius:12px; padding:11px 16px; border:1px solid #e2e8f0; }
@@ -223,7 +228,8 @@
                     {{-- Pills (max 3) --}}
                     <template x-for="(ev, idx) in cell.events.slice(0, 3)" :key="ev.id + '-' + (ev.occurrence_date ?? idx)">
                         <div class="cal-pill"
-                             :class="{ 'is-done': evCompleted(ev), 'is-overdue': evOverdue(ev) }"
+                             :class="{ 'is-done': evCompleted(ev), 'is-overdue': evOverdue(ev), 'is-span': ev.span, 'cont-left': ev.span && !ev.span.first, 'cont-right': ev.span && !ev.span.last }"
+                             :title="ev.span ? ev.title + ' — day ' + ev.span.day + ' of ' + ev.span.total + (ev.span.step ? ': ' + ev.span.step : '') : ev.title"
                              :style="'background:'+typeColor(ev.type).bg+';color:'+typeColor(ev.type).text+';border:1px solid '+typeColor(ev.type).border"
                              @click.stop="openDay(cell)">
                             <template x-if="evCompleted(ev)">
@@ -232,11 +238,14 @@
                             <template x-if="evOverdue(ev)">
                                 <span class="cal-pill-icon" style="color:#ef4444;font-weight:900">!</span>
                             </template>
-                            <span class="truncate min-w-0 flex-1" x-text="ev.title"></span>
+                            {{-- A multi-day task names itself on its first day and at the start of each week; other days show that day's step --}}
+                            <span class="truncate min-w-0 flex-1">
+                                <span x-show="!ev.span || ev.span.first || ev.span.weekStart" x-text="ev.title"></span><span x-show="ev.span?.step" class="cal-pill-step" x-text="(ev.span && (ev.span.first || ev.span.weekStart) ? ' · ' : '') + (ev.span?.step ?? '')"></span>
+                            </span>
                             <template x-if="ev.recurrence && ev.recurrence !== 'none'">
                                 <span class="cal-pill-icon flex-shrink-0 ml-auto" style="opacity:.7" title="Recurring">↻</span>
                             </template>
-                            <template x-if="!ev.all_day && fmtTime(ev.start_at)">
+                            <template x-if="!ev.all_day && fmtTime(ev.start_at) && (!ev.span || ev.span.first)">
                                 <span class="cal-pill-icon flex-shrink-0 ml-auto opacity-60 text-[9px]"
                                       x-text="fmtTime(ev.start_at)"></span>
                             </template>
@@ -357,6 +366,10 @@
                                     <template x-if="ev.recurrence && ev.recurrence !== 'none'">
                                         <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gray-100 text-gray-500">↻ Recurring</span>
                                     </template>
+                                    {{-- Multi-day --}}
+                                    <template x-if="ev.span">
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-50 text-indigo-600" x-text="'Day ' + ev.span.day + ' of ' + ev.span.total"></span>
+                                    </template>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 flex-shrink-0">
@@ -406,6 +419,23 @@
                                 <div class="flex items-center gap-1.5">
                                     <svg class="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                                     <span x-text="ev.attendees.map(a => a.name).join(', ')"></span>
+                                </div>
+                            </template>
+                            {{-- Multi-day task: every day's step, each ticked off on its own --}}
+                            <template x-if="ev.span">
+                                <div class="pt-1 space-y-1">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400"
+                                         x-text="'Steps · ' + spanDays(ev).filter(d => dayDone(ev, d)).length + ' of ' + ev.span.total + ' done'"></div>
+                                    <template x-for="(d, di) in spanDays(ev)" :key="d">
+                                        <div class="flex items-center gap-2" :class="d === ev.occurrence_date ? 'font-bold text-gray-800 dark:text-gray-100' : ''">
+                                            <button type="button" @click.stop="toggleComplete({ ...ev, occurrence_date: d })"
+                                                    class="w-4 h-4 rounded border flex items-center justify-center text-[9px] flex-shrink-0"
+                                                    :class="dayDone(ev, d) ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 hover:border-green-500'"
+                                                    :title="dayDone(ev, d) ? 'Mark this day not done' : 'Mark this day done'"><span x-show="dayDone(ev, d)">✓</span></button>
+                                            <span class="w-28 flex-shrink-0" x-text="'Day ' + (di + 1) + ' · ' + fmtShort(d)"></span>
+                                            <span class="flex-1 min-w-0" :class="dayDone(ev, d) ? 'line-through opacity-60' : ''" x-text="stepFor(ev, d) || '—'"></span>
+                                        </div>
+                                    </template>
                                 </div>
                             </template>
                             <template x-if="ev.description">
@@ -484,7 +514,7 @@
                 {{-- Date + Start Time --}}
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="label">Date <span class="text-red-500">*</span></label>
+                        <label class="label"><span x-text="eModal.form.multi_day ? 'First day' : 'Date'"></span> <span class="text-red-500">*</span></label>
                         <input type="date" x-model="eModal.form.date" class="input" />
                     </div>
                     <template x-if="!eModal.form.all_day">
@@ -494,15 +524,46 @@
                         </div>
                     </template>
                 </div>
-                <template x-if="!eModal.form.all_day">
+                <template x-if="!eModal.form.all_day && !eModal.form.multi_day">
                     <div>
                         <label class="label">End Time</label>
                         <input type="time" x-model="eModal.form.end_time" class="input" />
                     </div>
                 </template>
 
-                {{-- Recurrence pill selector --}}
-                <div>
+                {{-- Multi-day task: one task over several days, with a step for each day --}}
+                <div class="rounded-xl border border-gray-200 dark:border-gray-600 p-3 space-y-3">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" x-model="eModal.form.multi_day" class="rounded"
+                               @change="if (eModal.form.multi_day) { eModal.form.recurrence = 'none'; eModal.form.recurrence_days = []; if (!eModal.form.end_date || eModal.form.end_date <= eModal.form.date) eModal.form.end_date = addDays(eModal.form.date, 2); }" />
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Runs over several days</span>
+                        <span class="text-xs text-gray-400">one task, with a step for each day</span>
+                    </label>
+                    <template x-if="eModal.form.multi_day">
+                        <div class="space-y-3">
+                            <div>
+                                <label class="label">Last day</label>
+                                <input type="date" x-model="eModal.form.end_date" :min="addDays(eModal.form.date, 1)" class="input" />
+                                <p x-show="eModal.form.end_date && eModal.form.end_date <= eModal.form.date" class="text-xs text-red-500 mt-1">The last day must be after the first day.</p>
+                            </div>
+                            <template x-if="formSpanDays().length > 1">
+                                <div class="space-y-1.5">
+                                    <label class="label">Step for each day <span class="text-gray-400 font-normal text-xs ml-1">(optional)</span></label>
+                                    <template x-for="(d, di) in formSpanDays()" :key="d">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-28 flex-shrink-0 text-xs font-bold text-gray-500" x-text="'Day ' + (di + 1) + ' · ' + fmtShort(d)"></span>
+                                            <input type="text" x-model="eModal.form.steps[d]" class="input text-sm" maxlength="255"
+                                                   :placeholder="di === 0 ? 'e.g. Design' : (di === formSpanDays().length - 1 ? 'e.g. Publish' : 'e.g. Finalize')" />
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                {{-- Recurrence pill selector (a multi-day task doesn't repeat) --}}
+                <div x-show="!eModal.form.multi_day">
                     <label class="label">Repeat</label>
                     <div class="flex gap-1.5 flex-wrap">
                         <template x-for="r in recurrenceOptions" :key="r.v">
@@ -518,7 +579,7 @@
                 </div>
 
                 {{-- Weekly day picker --}}
-                <template x-if="eModal.form.recurrence === 'weekly'">
+                <template x-if="eModal.form.recurrence === 'weekly' && !eModal.form.multi_day">
                     <div>
                         <label class="label">Repeat On</label>
                         <div class="flex gap-2 flex-wrap">
@@ -536,7 +597,7 @@
                 </template>
 
                 {{-- Recurrence end date --}}
-                <template x-if="eModal.form.recurrence !== 'none'">
+                <template x-if="eModal.form.recurrence !== 'none' && !eModal.form.multi_day">
                     <div>
                         <label class="label">
                             End Repeat
@@ -624,6 +685,7 @@ function calendarPage() {
                 title: '', type: 'meeting', date: todayStr, start_time: '', end_time: '',
                 all_day: false, location: '', description: '', is_company_wide: false, assigned_to: '',
                 recurrence: 'none', recurrence_days: [], recurrence_end_date: '', color: '#3b82f6',
+                multi_day: false, end_date: '', steps: {},
                 linked_module: null, linked_id: null,
             },
         },
@@ -747,6 +809,16 @@ function calendarPage() {
             const recurrence = ev.recurrence ?? 'none';
 
             if (recurrence === 'none' || !recurrence) {
+                if (this.isSpan(ev)) {
+                    const end = String(ev.end_date).slice(0, 10);
+                    if (dateStr < evStartDate || dateStr > end) return null;
+                    const days = this.spanDays(ev);
+                    return { ...ev, occurrence_date: dateStr, span: {
+                        first: dateStr === evStartDate, last: dateStr === end,
+                        weekStart: new Date(dateStr + 'T00:00:00').getDay() === 0,
+                        day: days.indexOf(dateStr) + 1, total: days.length, step: this.stepFor(ev, dateStr),
+                    } };
+                }
                 return evStartDate === dateStr ? { ...ev, occurrence_date: dateStr } : null;
             }
 
@@ -780,7 +852,12 @@ function calendarPage() {
                 const occ = this._getOccurrenceOnDate(ev, dateStr);
                 if (occ) result.push(occ);
             });
-            return result.sort((a, b) => (a.start_at ?? '') < (b.start_at ?? '') ? -1 : 1);
+            // Multi-day tasks first, in a fixed order, so each bar stays on the same line from day to day
+            return result.sort((a, b) => {
+                if (!!a.span !== !!b.span) return a.span ? -1 : 1;
+                if ((a.start_at ?? '') !== (b.start_at ?? '')) return (a.start_at ?? '') < (b.start_at ?? '') ? -1 : 1;
+                return a.id - b.id;
+            });
         },
 
         // ── Completion helpers ──
@@ -890,6 +967,7 @@ function calendarPage() {
                     all_day: false, location: '', description: prefill?.description ?? '', is_company_wide: false,
                     assigned_to: prefill?.assigned_to ?? '',
                     recurrence: 'none', recurrence_days: [], recurrence_end_date: '', color: '#3b82f6',
+                    multi_day: false, end_date: '', steps: {},
                     linked_module: prefill?.linked_module ?? null, linked_id: prefill?.linked_id ?? null,
                 },
             };
@@ -911,6 +989,8 @@ function calendarPage() {
                     recurrence_days: Array.isArray(ev.recurrence_days) ? [...ev.recurrence_days] : [],
                     recurrence_end_date: ev.recurrence_end_date ? String(ev.recurrence_end_date).slice(0, 10) : '',
                     color: ev.color ?? '#3b82f6',
+                    multi_day: this.isSpan(ev), end_date: this.isSpan(ev) ? String(ev.end_date).slice(0, 10) : '',
+                    steps: Object.fromEntries((ev.steps ?? []).map(s => [s.date, s.title])),
                     linked_module: ev.linked_module ?? null, linked_id: ev.linked_id ?? null,
                 },
             };
@@ -927,21 +1007,27 @@ function calendarPage() {
             if (!this.eModal.form.title.trim() || !this.eModal.form.date) {
                 toast('Title and date are required', 'error'); return;
             }
+            if (this.eModal.form.multi_day && !(this.eModal.form.end_date > this.eModal.form.date)) {
+                toast('Choose a last day after the first day', 'error'); return;
+            }
+            if (this.formSpanDays().length > 62) { toast('A multi-day task can run for at most 62 days', 'error'); return; }
             this.eModal.saving = true;
             const f = this.eModal.form;
             const start_at = f.all_day
                 ? f.date + 'T00:00:00'
                 : f.date + (f.start_time ? 'T' + f.start_time + ':00' : 'T00:00:00');
-            const end_at = (!f.all_day && f.end_time) ? f.date + 'T' + f.end_time + ':00' : null;
+            const end_at = (!f.all_day && !f.multi_day && f.end_time) ? f.date + 'T' + f.end_time + ':00' : null;
             const body = {
                 title: f.title, type: f.type, start_at, end_at, all_day: f.all_day,
                 location: f.location || null, description: f.description || null,
                 is_company_wide: f.is_company_wide, color: f.color,
                 attendee_ids: f.assigned_to ? [f.assigned_to] : [],
                 linked_module: f.linked_module || null, linked_id: f.linked_id || null,
-                recurrence: f.recurrence,
-                recurrence_days: f.recurrence === 'weekly' ? f.recurrence_days : null,
-                recurrence_end_date: f.recurrence_end_date || null,
+                recurrence: f.multi_day ? 'none' : f.recurrence,
+                recurrence_days: !f.multi_day && f.recurrence === 'weekly' ? f.recurrence_days : null,
+                recurrence_end_date: f.multi_day ? null : (f.recurrence_end_date || null),
+                end_date: f.multi_day ? f.end_date : null,
+                steps: f.multi_day ? this.formSpanDays().map(d => ({ date: d, title: (f.steps[d] ?? '').trim() })).filter(s => s.title) : null,
             };
             try {
                 const isEdit = this.eModal.isEdit;
@@ -974,6 +1060,26 @@ function calendarPage() {
                 toast('Event deleted');
             } catch { toast('Failed to delete event', 'error'); }
         },
+
+        // ── Multi-day tasks ──
+        isSpan(ev) {
+            const s = (ev.start_at ?? '').slice(0, 10), e = ev.end_date ? String(ev.end_date).slice(0, 10) : '';
+            return (ev.recurrence ?? 'none') === 'none' && !!s && !!e && e > s;
+        },
+        /** Every date from start to last, as YYYY-MM-DD (at most 62). */
+        datesBetween(from, to) {
+            const out = [];
+            if (!from || !to || to < from) return out;
+            const d = new Date(from + 'T00:00:00');
+            while (toLocalISO(d) <= to && out.length < 63) { out.push(toLocalISO(d)); d.setDate(d.getDate() + 1); }
+            return out;
+        },
+        spanDays(ev) { return this.datesBetween((ev.start_at ?? '').slice(0, 10), String(ev.end_date ?? '').slice(0, 10)); },
+        formSpanDays() { const f = this.eModal.form; return f.multi_day ? this.datesBetween(f.date, f.end_date) : []; },
+        stepFor(ev, d) { return (ev.steps ?? []).find(s => s.date === d)?.title ?? ''; },
+        dayDone(ev, d) { return (ev.completions ?? []).some(c => String(c.occurrence_date).slice(0, 10) === d); },
+        addDays(dateStr, n) { const d = new Date((dateStr || todayStr) + 'T00:00:00'); d.setDate(d.getDate() + n); return toLocalISO(d); },
+        fmtShort(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); },
 
         // ── Helpers ──
         typeColor(type) {

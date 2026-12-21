@@ -14,7 +14,7 @@ class CalendarEvent extends Model
 
     protected $fillable = [
         'branch_id', 'created_by', 'title', 'description', 'type',
-        'start_at', 'end_at', 'all_day', 'color', 'location',
+        'start_at', 'end_at', 'end_date', 'steps', 'all_day', 'color', 'location',
         'is_company_wide', 'linked_module', 'linked_id', 'reminder_sent',
         'reminder_minutes', 'recurrence', 'recurrence_days', 'recurrence_end_date',
     ];
@@ -22,6 +22,8 @@ class CalendarEvent extends Model
     protected $casts = [
         'start_at'             => 'datetime',
         'end_at'               => 'datetime',
+        'end_date'             => 'date:Y-m-d',
+        'steps'                => 'array',
         'all_day'              => 'boolean',
         'is_company_wide'      => 'boolean',
         'reminder_sent'        => 'boolean',

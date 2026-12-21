@@ -37,7 +37,7 @@ class CalendarController extends Controller
             ->orWhereHas('attendees', fn($q) => $q->where('user_id', $user->id))
         );
 
-        if ($request->start) $q->where('start_at', '>=', $request->start);
+        if ($request->start) $q->where(fn($q) => $q->where('start_at', '>=', $request->start)->orWhere('end_date', '>=', substr($request->start, 0, 10)));
         if ($request->end)   $q->where('start_at', '<=', $request->end);
         if ($request->type)  $q->where('type', $request->type);
 
@@ -53,6 +53,10 @@ class CalendarController extends Controller
             'type'                 => 'required|in:meeting,customer_visit,follow_up,payment_reminder,delivery,other',
             'start_at'             => 'required|date',
             'end_at'               => 'nullable|date',
+            'end_date'             => 'nullable|date_format:Y-m-d',
+            'steps'                => 'nullable|array|max:62',
+            'steps.*.date'         => 'required|date_format:Y-m-d',
+            'steps.*.title'        => 'nullable|string|max:255',
             'all_day'              => 'nullable|boolean',
             'color'                => 'nullable|string|max:20',
             'location'             => 'nullable|string',
@@ -70,6 +74,7 @@ class CalendarController extends Controller
 
         $data['created_by'] = $request->user()->id;
         if (empty($data['recurrence'])) $data['recurrence'] = 'none';
+        $data = $this->cleanSpan($data);
 
         $attendeeIds = $data['attendee_ids'] ?? [];
         unset($data['attendee_ids']);
@@ -97,6 +102,10 @@ class CalendarController extends Controller
             'type'                 => 'sometimes|in:meeting,customer_visit,follow_up,payment_reminder,delivery,other',
             'start_at'             => 'sometimes|date',
             'end_at'               => 'nullable|date',
+            'end_date'             => 'nullable|date_format:Y-m-d',
+            'steps'                => 'nullable|array|max:62',
+            'steps.*.date'         => 'required|date_format:Y-m-d',
+            'steps.*.title'        => 'nullable|string|max:255',
             'all_day'              => 'nullable|boolean',
             'color'                => 'nullable|string',
             'location'             => 'nullable|string',
@@ -116,8 +125,39 @@ class CalendarController extends Controller
             unset($data['attendee_ids']);
         }
 
-        $calendarEvent->update($data);
+        $calendarEvent->update($this->cleanSpan($data, $calendarEvent));
         return response()->json($calendarEvent->fresh(['attendees', 'completions']));
+    }
+
+    /**
+     * A multi-day task runs from the start date to end_date (max 62 days), with an
+     * optional step per day. It can't also repeat; an end date on or before the
+     * start makes it a normal one-day event. Steps outside the span, or empty, are dropped.
+     */
+    private function cleanSpan(array $data, ?CalendarEvent $event = null): array
+    {
+        if (!array_key_exists('end_date', $data) && !array_key_exists('steps', $data) && !array_key_exists('start_at', $data)) {
+            return $data;
+        }
+        $start = substr((string) ($data['start_at'] ?? $event?->start_at?->format('Y-m-d') ?? ''), 0, 10);
+        $end = array_key_exists('end_date', $data) ? $data['end_date'] : $event?->end_date;
+        $end = $end ? substr((string) $end, 0, 10) : null;
+        $recurring = ($data['recurrence'] ?? $event?->recurrence ?? 'none') !== 'none';
+
+        if (!$start || !$end || $end <= $start || $recurring) {
+            $data['end_date'] = null;
+            $data['steps'] = null;
+            return $data;
+        }
+        abort_if(\Carbon\Carbon::parse($start)->diffInDays(\Carbon\Carbon::parse($end)) > 61, 422, 'A multi-day task can run for at most 62 days.');
+
+        $steps = array_key_exists('steps', $data) ? ($data['steps'] ?? []) : ($event?->steps ?? []);
+        $data['end_date'] = $end;
+        $data['steps'] = collect($steps)
+            ->map(fn ($s) => ['date' => substr((string) ($s['date'] ?? ''), 0, 10), 'title' => trim((string) ($s['title'] ?? ''))])
+            ->filter(fn ($s) => $s['title'] !== '' && $s['date'] >= $start && $s['date'] <= $end)
+            ->unique('date')->sortBy('date')->values()->all() ?: null;
+        return $data;
     }
 
     public function destroy(CalendarEvent $calendarEvent): JsonResponse
