@@ -113,12 +113,15 @@ class CrmDashboardController extends Controller
 
         ['summary' => $summary, 'districtSummary' => $districtSummary, 'monthly' => $monthly] = $this->inquirySummary($leads);
 
-        $recent = $leads()->with('assignee:id,name')->orderByDesc('id')->limit(6)
-            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'lead_source', 'district', 'assigned_to', 'created_at', 'temperature']);
+        // Step columns + withProgress() feed the progress badge (CRM.progress).
+        $stepCols = ['brochure_sent_at', 'quotation_sent_at', 'meeting_at', 'demo_at', 'demo_done_at'];
 
-        $hot = $open()->where('temperature', 'hot')->with('assignee:id,name')
+        $recent = $leads()->with('assignee:id,name')->withProgress()->orderByDesc('id')->limit(6)
+            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'lead_source', 'district', 'assigned_to', 'created_at', 'temperature', ...$stepCols]);
+
+        $hot = $open()->where('temperature', 'hot')->with('assignee:id,name')->withProgress()
             ->orderByRaw('next_followup_at IS NULL, next_followup_at ASC')->limit(6)
-            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'expected_value', 'next_followup_at', 'assigned_to', 'contact_no', 'whatsapp_no']);
+            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'expected_value', 'next_followup_at', 'assigned_to', 'contact_no', 'whatsapp_no', ...$stepCols]);
 
         $repColors = CrmLeadController::usersWithColors()->pluck('color', 'id');
         $reps = $reps->map(fn ($r) => $r + ['color' => $repColors[$r['id']] ?? '#94a3b8']);

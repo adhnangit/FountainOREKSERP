@@ -332,7 +332,7 @@
               <div class="cavatar" :style="'background:' + CRM.avatar(l.customer_name)" x-text="CRM.initials(l.customer_name)"></div>
               <div class="flex-1 min-w-0">
                 <div class="text-[13px] font-bold truncate" x-text="l.customer_name"></div>
-                <div class="text-[11.5px] cmuted truncate" x-text="CRM.stage(l.stage).label + (l.next_followup_at ? ' · next ' + CRM.relDay(l.next_followup_at) : ' · no follow-up')"></div>
+                <div class="text-[11.5px] cmuted truncate" x-text="CRM.progress(l).label + (l.next_followup_at ? ' · next ' + CRM.relDay(l.next_followup_at) : ' · no follow-up')"></div>
               </div>
               <div class="text-[12.5px] font-extrabold tabular-nums" x-text="Number(l.expected_value) ? CRM.moneyShort(l.expected_value) : ''"></div>
             </a>
@@ -350,7 +350,7 @@
                 <div class="text-[13px] font-bold truncate" x-text="l.customer_name"></div>
                 <div class="text-[11.5px] cmuted truncate" x-text="[l.lead_source, l.district, l.assignee?.name].filter(Boolean).join(' · ')"></div>
               </div>
-              <span class="cbadge" :style="CRM.badge(CRM.stage(l.stage))" x-text="CRM.stage(l.stage).label"></span>
+              <span class="cbadge" :style="CRM.badge(CRM.progress(l))" x-text="CRM.progress(l).label"></span>
             </a>
           </template>
           <div x-show="!(d.recent ?? []).length" class="text-center text-[12.5px] cmuted py-6">No leads yet.</div>

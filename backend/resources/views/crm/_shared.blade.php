@@ -211,6 +211,24 @@ window.CRM = (() => {
     },
     machineIcon(m, cls = 'w-4 h-4') { return `<svg class="${cls}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">${MACHINES[m]?.icon ?? ''}</svg>`; },
     stage(s) { return STAGES[s] ?? { label:s ?? '—', color:'#64748b', bg:'#f1f5f9' }; },
+    /**
+     * A lead's status as shown on badges: what has really happened, read from the
+     * follow-up steps — not the pipeline stage someone clicked. Won / Lost are
+     * outcomes, so those come from the stage. Needs the step columns plus
+     * meeting_done and contacted (the API adds them via withProgress()).
+     */
+    progress(l) {
+      const s = k => this.stage(k), v = (label, k) => ({ ...s(k), label });
+      if (!l) return s('new');
+      if (l.stage === 'won' || l.stage === 'lost') return s(l.stage);
+      if (l.demo_done_at) return v('Demo Completed', 'demonstration');
+      if (l.demo_at) return v('Demo Scheduled', 'demonstration');
+      if (l.meeting_done) return v('Meeting Completed', 'meeting_scheduled');
+      if (l.meeting_at) return v('Meeting Scheduled', 'meeting_scheduled');
+      if (l.quotation_sent_at) return s('quotation_sent');
+      if (l.brochure_sent_at) return s('brochure_sent');
+      return s(l.contacted ? 'contacted' : 'new');
+    },
     type(t)  { return TYPES[t] ?? TYPES.note; },
     temp(t)  { return TEMPS[t] ?? TEMPS.warm; },
     badge(meta) { return `background:${meta.bg};color:${meta.color}`; },

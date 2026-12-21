@@ -518,18 +518,13 @@ function leadShowPage() {
      * Won / Lost are outcomes, so those still come from the stage.
      */
     progress() {
-      const l = this.lead, s = k => CRM.stage(k);
-      if (!l) return s('new');
-      if (l.stage === 'won' || l.stage === 'lost') return s(l.stage);
-      const v = (label, k) => ({ ...s(k), label });
-      if (l.demo_done_at) return v('Demo Completed', 'demonstration');
-      if (l.demo_at) return v('Demo Scheduled', 'demonstration');
-      if (this.meetingDone()) return v('Meeting Completed', 'meeting_scheduled');
-      if (l.meeting_at) return v('Meeting Scheduled', 'meeting_scheduled');
-      if (l.quotation_sent_at) return s('quotation_sent');
-      if (l.brochure_sent_at) return s('brochure_sent');
-      const contacted = (l.activities ?? []).some(a => !a.is_system && a.completed_at && a.type !== 'note');
-      return s(contacted ? 'contacted' : 'new');
+      const l = this.lead;
+      if (!l) return CRM.progress(null);
+      return CRM.progress({
+        ...l,
+        meeting_done: !!this.meetingDone(),
+        contacted: (l.activities ?? []).some(a => !a.is_system && a.completed_at && a.type !== 'note'),
+      });
     },
     qStatusStyle(s) { return { draft: 'background:#f1f5f9;color:#475569', sent: 'background:#e0e7ff;color:#4338ca', accepted: 'background:#d1fae5;color:#047857', rejected: 'background:#fee2e2;color:#b91c1c' }[s]; },
     sortedBrochures() {

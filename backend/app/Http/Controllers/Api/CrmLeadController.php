@@ -109,6 +109,7 @@ class CrmLeadController extends Controller
                 ->where(fn ($w) => $w->whereNotIn('stage', CrmLead::CLOSED_STAGES)
                     ->orWhere('updated_at', '>=', now()->subDays(30)))
                 ->with('assignee:id,name')
+                ->withProgress()
                 ->orderByRaw('next_followup_at IS NULL, next_followup_at ASC')
                 ->orderByDesc('id')
                 ->limit(600)
@@ -139,7 +140,7 @@ class CrmLeadController extends Controller
 
         return response()->json([
             'leads' => $q->with(['assignee:id,name', 'customer:id,code,name'])
-                ->withExists(['activities as meeting_done' => fn ($a) => $a->where('type', 'meeting')->where('is_system', false)->whereNotNull('completed_at')])
+                ->withProgress()
                 ->paginate($perPage),
             'stats' => $stats,
         ]);

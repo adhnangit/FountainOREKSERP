@@ -168,7 +168,7 @@
     <div class="overflow-x-auto">
       <table class="ctable">
         <thead><tr>
-          <th>Lead</th><th>Contact</th><th>Source</th><th>Interest</th><th>Stage</th><th>Next follow-up</th><th>Sales person</th><th class="text-right">Value</th><th></th>
+          <th>Lead</th><th>Contact</th><th>Source</th><th>Interest</th><th>Status</th><th>Next follow-up</th><th>Sales person</th><th class="text-right">Value</th><th></th>
         </tr></thead>
         <tbody x-show="loading && !leads.length">
           <template x-for="i in 6" :key="i"><tr><td colspan="9"><div class="cskel" style="height:34px"></div></td></tr></template>
@@ -220,7 +220,7 @@
                 </div>
                 <div class="text-[11.5px] cmuted truncate" style="max-width:140px" x-text="l.interested_model || ''"></div>
               </td>
-              <td><span class="cbadge" :style="CRM.badge(CRM.stage(l.stage))"><span class="dot"></span><span x-text="CRM.stage(l.stage).label"></span></span></td>
+              <td><span class="cbadge" :style="CRM.badge(CRM.progress(l))"><span class="dot"></span><span x-text="CRM.progress(l).label"></span></span></td>
               <td>
                 <template x-if="l.next_followup_at && !['won','lost'].includes(l.stage)">
                   <span class="fu-chip" :class="CRM.dueState(l.next_followup_at)">
@@ -504,10 +504,10 @@ function leadsPage() {
       try {
         const d = await apiFetch('/crm/leads?' + this.params({ per_page: 1000 })).then(r => r.json());
         exportCSV('crm_leads', ['Lead ID', 'Date', 'Customer', 'Business', 'Contact No', 'WhatsApp', 'Email', 'Address', 'City', 'District', 'Business Type',
-          'Lead Source', 'Source Detail', 'Machine Type', 'Interested Model', 'Temperature', 'Stage', 'Expected Value', 'Sales Person',
+          'Lead Source', 'Source Detail', 'Machine Type', 'Interested Model', 'Temperature', 'Status', 'Pipeline Stage', 'Expected Value', 'Sales Person',
           'Brochure Sent', 'Quotation Sent', 'Meeting', 'Demo', 'Next Follow-up', 'Remarks'],
           d.leads.data.map(l => [l.lead_code, l.lead_date, l.customer_name, l.business_name, l.contact_no, l.whatsapp_no, l.email, l.address, l.city, l.district,
-            l.business_type, l.lead_source, l.source_detail, CRM.MACHINES[l.machine_type]?.label ?? '', l.interested_model, l.temperature, CRM.stage(l.stage).label,
+            l.business_type, l.lead_source, l.source_detail, CRM.MACHINES[l.machine_type]?.label ?? '', l.interested_model, l.temperature, CRM.progress(l).label, CRM.stage(l.stage).label,
             l.expected_value, l.assignee?.name ?? '', l.brochure_sent_at ? CRM.dateTime(l.brochure_sent_at) : '', l.quotation_sent_at ? CRM.dateTime(l.quotation_sent_at) : '',
             l.meeting_at ? CRM.dateTime(l.meeting_at) : '', l.demo_at ? CRM.dateTime(l.demo_at) : '', l.next_followup_at ? CRM.dateTime(l.next_followup_at) : '', l.remarks]));
         if (d.leads.total > 1000) toast('Exported the first 1,000 leads — narrow the filters for the rest.', 'warning');

@@ -99,6 +99,18 @@ class CrmLead extends Model
     }
 
     /** Sales people only see leads they own unless granted crm.view_all. */
+    /**
+     * Adds the two facts the progress badge needs beyond the lead's own columns
+     * (see CRM.progress in the frontend): meeting_done and contacted.
+     */
+    public function scopeWithProgress(Builder $q): Builder
+    {
+        return $q->withExists([
+            'activities as meeting_done' => fn ($a) => $a->where('type', 'meeting')->where('is_system', false)->whereNotNull('completed_at'),
+            'activities as contacted' => fn ($a) => $a->where('is_system', false)->where('type', '!=', 'note')->whereNotNull('completed_at'),
+        ]);
+    }
+
     public function scopeVisibleTo(Builder $q, User $user): Builder
     {
         if ($user->can('crm.view_all')) {
