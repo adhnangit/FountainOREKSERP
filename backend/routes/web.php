@@ -158,6 +158,7 @@ Route::get('/my',                  fn() => view('my.dashboard'))->name('my.dashb
 Route::get('/manager/team',        fn() => view('manager.team'))->name('manager.team');
 
 Route::get('/calendar',  fn() => view('calendar.index'))->name('calendar');
+Route::get('/marketing', fn() => view('marketing.dashboard'))->name('marketing.dashboard');
 Route::get('/directory', fn() => view('directory.index'))->name('directory');
 
 Route::get('/task-manager',            fn() => view('task-manager.dashboard'))->name('task-manager.dashboard');

@@ -4,6 +4,7 @@
 @section('page-desc', 'Meetings, visits, reminders and upcoming events')
 
 @section('content')
+@include('calendar._occurrences')
 <style>
 /* ── Wrapper ── */
 .cal-wrap { display:flex; flex-direction:column; gap:16px; }
@@ -820,67 +821,9 @@ function calendarPage() {
             return count;
         },
 
-        // ── Core: check if an event has an occurrence on a given date ──
-        _getOccurrenceOnDate(ev, dateStr) {
-            const evStartDate = (ev.start_at ?? '').slice(0, 10);
-            if (!evStartDate) return null;
-
-            const recurrence = ev.recurrence ?? 'none';
-
-            if (recurrence === 'none' || !recurrence) {
-                if (this.isSpan(ev)) {
-                    const end = String(ev.end_date).slice(0, 10);
-                    if (dateStr < evStartDate || dateStr > end) return null;
-                    const days = this.workingDays(ev), idx = days.indexOf(dateStr);
-                    if (idx < 0) return null;
-                    return { ...ev, occurrence_date: dateStr, span: {
-                        first: idx === 0, last: idx === days.length - 1,
-                        joinPrev: idx > 0 && days[idx - 1] === this.addDays(dateStr, -1),
-                        joinNext: idx < days.length - 1 && days[idx + 1] === this.addDays(dateStr, 1),
-                        weekStart: new Date(dateStr + 'T00:00:00').getDay() === 0,
-                        day: idx + 1, total: days.length, step: this.stepFor(ev, dateStr),
-                    } };
-                }
-                return evStartDate === dateStr ? { ...ev, occurrence_date: dateStr } : null;
-            }
-
-            const evStart  = new Date(evStartDate + 'T00:00:00');
-            const occDate  = new Date(dateStr + 'T00:00:00');
-
-            if (occDate < evStart) return null;
-
-            if (ev.recurrence_end_date) {
-                const endD = new Date(String(ev.recurrence_end_date).slice(0, 10) + 'T00:00:00');
-                if (occDate > endD) return null;
-            }
-
-            if (recurrence === 'monthly') {
-                if (occDate.getDate() === evStart.getDate())
-                    return { ...ev, occurrence_date: dateStr };
-            } else if (recurrence === 'yearly') {
-                if (occDate.getMonth() === evStart.getMonth() && occDate.getDate() === evStart.getDate())
-                    return { ...ev, occurrence_date: dateStr };
-            } else if (recurrence === 'weekly') {
-                const days = Array.isArray(ev.recurrence_days) ? ev.recurrence_days : [];
-                if (days.includes(occDate.getDay()))
-                    return { ...ev, occurrence_date: dateStr };
-            }
-            return null;
-        },
-
-        _getEventsForDate(dateStr, source) {
-            const result = [];
-            (source ?? this.filtered).forEach(ev => {
-                const occ = this._getOccurrenceOnDate(ev, dateStr);
-                if (occ) result.push(occ);
-            });
-            // Multi-day tasks first, in a fixed order, so each bar stays on the same line from day to day
-            return result.sort((a, b) => {
-                if (!!a.span !== !!b.span) return a.span ? -1 : 1;
-                if ((a.start_at ?? '') !== (b.start_at ?? '')) return (a.start_at ?? '') < (b.start_at ?? '') ? -1 : 1;
-                return a.id - b.id;
-            });
-        },
+        // ── Which days an event appears on: shared rules in calendar/_occurrences ──
+        _getOccurrenceOnDate(ev, dateStr) { return CalOcc.occurrenceOn(ev, dateStr); },
+        _getEventsForDate(dateStr, source) { return CalOcc.eventsOn(source ?? this.filtered, dateStr); },
 
         // ── Completion helpers ──
         evCompleted(ev) {
@@ -1085,24 +1028,10 @@ function calendarPage() {
         },
 
         // ── Multi-day tasks ──
-        isSpan(ev) {
-            const s = (ev.start_at ?? '').slice(0, 10), e = ev.end_date ? String(ev.end_date).slice(0, 10) : '';
-            return (ev.recurrence ?? 'none') === 'none' && !!s && !!e && e > s;
-        },
-        /** Every date from start to last, as YYYY-MM-DD (at most 62). */
-        datesBetween(from, to) {
-            const out = [];
-            if (!from || !to || to < from) return out;
-            const d = new Date(from + 'T00:00:00');
-            while (toLocalISO(d) <= to && out.length < 63) { out.push(toLocalISO(d)); d.setDate(d.getDate() + 1); }
-            return out;
-        },
-        spanDays(ev) { return this.datesBetween((ev.start_at ?? '').slice(0, 10), String(ev.end_date ?? '').slice(0, 10)); },
-        /** The days the task is worked on. New tasks list every day in steps; older ones listed only days with a step, meaning every day in the range. */
-        workingDays(ev) {
-            const all = this.spanDays(ev), listed = (ev.steps ?? []).map(s => s.date);
-            return listed.includes(all[0]) ? all.filter(d => listed.includes(d)) : all;
-        },
+        isSpan(ev) { return CalOcc.isSpan(ev); },
+        datesBetween(from, to) { return CalOcc.datesBetween(from, to); },
+        spanDays(ev) { return CalOcc.spanDays(ev); },
+        workingDays(ev) { return CalOcc.workingDays(ev); },
         /** Edit form fields for a saved event. */
         spanFormFor(ev) {
             if (!this.isSpan(ev)) return { multi_day: false, span_mode: 'consecutive', span_count: 3, span_rows: [] };
@@ -1134,9 +1063,9 @@ function calendarPage() {
             if (this.datesBetween(rows[0].date, rows[rows.length - 1].date).length > 62) return 'From the first to the last day can be at most 62 days.';
             return '';
         },
-        stepFor(ev, d) { return (ev.steps ?? []).find(s => s.date === d)?.title ?? ''; },
-        dayDone(ev, d) { return (ev.completions ?? []).some(c => String(c.occurrence_date).slice(0, 10) === d); },
-        addDays(dateStr, n) { const d = new Date((dateStr || todayStr) + 'T00:00:00'); d.setDate(d.getDate() + n); return toLocalISO(d); },
+        stepFor(ev, d) { return CalOcc.stepFor(ev, d); },
+        dayDone(ev, d) { return CalOcc.dayDone(ev, d); },
+        addDays(dateStr, n) { return CalOcc.addDays(dateStr || todayStr, n); },
         fmtShort(d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); },
 
         // ── Helpers ──

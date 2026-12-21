@@ -65,6 +65,14 @@
 @endpush
 
 @section('content')
+<script>
+  // A Marketing Manager's home is the marketing dashboard (super admins keep this one).
+  (function () {
+    const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
+    const roles = u.roles ?? [];
+    if (roles.includes('Marketing Manager') && !u.is_super_admin && !roles.includes('super_admin')) location.replace('{{ url('/marketing') }}');
+  })();
+</script>
 <div x-data="dashboard()" x-init="init()" x-cloak>
 
   <!-- ─── Loading ─── -->
