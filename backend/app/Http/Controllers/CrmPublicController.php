@@ -7,27 +7,19 @@ use App\Models\CrmBrochure;
 use App\Models\CrmQuotation;
 use App\Models\SystemSetting;
 use App\Support\CrmMedia;
-use App\Support\CrmShortCode;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * Unauthenticated endpoints behind the links sent to customers on WhatsApp.
- * Access is by an unguessable short code (oreksglobal.com/q/K7P2QXMA) or the
- * original 40-char token, so links sent before short codes still work. The customer
+ * Access is by a 40-char random token per quotation/brochure — the customer
  * has no login, so the token itself is the credential.
  */
 class CrmPublicController extends Controller
 {
-    /** 8-character links use the short code; 40-character ones the original token. */
-    private static function keyColumn(string $key): string
-    {
-        return strlen($key) === CrmShortCode::LENGTH ? 'short_code' : 'share_token';
-    }
-
     public function quotation(string $token)
     {
-        $quotation = CrmQuotation::where(self::keyColumn($token), $token)->with(['items', 'lead.assignee', 'creator'])->firstOrFail();
+        $quotation = CrmQuotation::where('share_token', $token)->with(['items', 'lead.assignee', 'creator'])->firstOrFail();
 
         $company = [
             'name' => SystemSetting::get('company_name', null, config('app.name')),
@@ -65,7 +57,7 @@ class CrmPublicController extends Controller
 
     public function brochure(string $token)
     {
-        $b = CrmBrochure::where(self::keyColumn($token), $token)->where('is_active', true)->firstOrFail();
+        $b = CrmBrochure::where('share_token', $token)->where('is_active', true)->firstOrFail();
         abort_unless(Storage::disk('public')->exists($b->file_path), 404);
 
         return response(Storage::disk('public')->get($b->file_path), 200, [

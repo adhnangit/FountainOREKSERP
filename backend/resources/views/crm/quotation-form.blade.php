@@ -170,7 +170,7 @@
       <div class="2xl:sticky" style="top:12px">
         <div class="flex items-center justify-between mb-2">
           <div class="text-[12px] font-extrabold uppercase tracking-wider cmuted">Live preview</div>
-          <a class="cbtn sm" x-show="saved" :href="saved?.pdf_url" target="_blank">Open PDF ↗</a>
+          <a class="cbtn sm" x-show="saved" :href="saved?.share_url" target="_blank">Open PDF ↗</a>
         </div>
         <div class="paper">
           <div class="band">

@@ -50,8 +50,6 @@ class CrmLeadController extends Controller
         foreach (self::WA_DEFAULTS as $key => $default) {
             $wa[$key] = SystemSetting::get($key, null, $default);
         }
-        // Where customer links point, e.g. https://oreksglobal.com (blank = this system's own address).
-        $wa['crm_public_link_base'] = (string) SystemSetting::get('crm_public_link_base', null, '');
 
         return response()->json([
             'stages' => collect(CrmLead::STAGES)->map(fn ($s) => ['key' => $s, 'label' => self::STAGE_LABELS[$s]])->values(),

@@ -171,7 +171,7 @@
                     <span class="text-[12.5px] font-semibold truncate flex-1" x-text="q.title"></span>
                     <span class="text-[12.5px] font-extrabold tabular-nums" x-text="CRM.money(q.total)"></span>
                     <span class="cbadge" :style="qStatusStyle(q.status)" x-text="q.status"></span>
-                    <a class="cbtn sm icon ghost" :href="q.pdf_url" target="_blank" title="View PDF"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></a>
+                    <a class="cbtn sm icon ghost" :href="q.share_url" target="_blank" title="View PDF"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></a>
                     <a class="cbtn sm icon ghost" :href="BASE + '/crm/quotations/' + q.id + '/edit'" title="Edit" x-show="can.manage"><span x-html="CRM.icon('note')"></span></a>
                     <button class="cbtn wa sm" @click="sendQuotation(q)" x-show="can.manage">Send</button>
                   </div>
@@ -389,7 +389,7 @@
                   <div class="text-[13.5px] font-bold truncate" x-text="b.name"></div>
                   <div class="text-[11.5px] cmuted"><span x-text="b.machine_type ? CRM.MACHINES[b.machine_type].label : 'All machines'"></span><span x-show="b.machine_type && b.machine_type === lead?.machine_type" style="color:#4f46e5;font-weight:700"> · Recommended</span></div>
                 </div>
-                <a class="cbtn sm ghost" :href="b.file_url" target="_blank">Preview</a>
+                <a class="cbtn sm ghost" :href="b.share_url" target="_blank">Preview</a>
                 <button class="cbtn wa sm" @click="sendBrochure(b)">Send</button>
               </div>
             </template>

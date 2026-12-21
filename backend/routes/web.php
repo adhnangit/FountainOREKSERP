@@ -174,12 +174,8 @@ Route::get('/crm/quotations/{id}/edit',  fn() => view('crm.quotation-form'))->wh
 Route::get('/crm/settings',              fn() => view('crm.settings'))->name('crm.settings');
 
 // CRM links sent to customers over WhatsApp — public, token-guarded (see CrmPublicController).
-// {token}: an 8-char short code (oreksglobal.com/q/K7P2QXMA forwards here) or the original 40-char token.
-// Throttled so short codes can't be brute-forced.
-Route::middleware('throttle:60,1')->group(function () {
-    Route::get('/q/{token}',      [\App\Http\Controllers\CrmPublicController::class, 'quotation'])->where('token', '[A-Z2-9]{8}|[A-Za-z0-9]{40}')->name('crm.public.quotation');
-    Route::get('/b/{token}',      [\App\Http\Controllers\CrmPublicController::class, 'brochure'])->where('token', '[A-Z2-9]{8}|[A-Za-z0-9]{40}')->name('crm.public.brochure');
-});
+Route::get('/q/{token}',          [\App\Http\Controllers\CrmPublicController::class, 'quotation'])->where('token', '[A-Za-z0-9]{40}')->name('crm.public.quotation');
+Route::get('/b/{token}',          [\App\Http\Controllers\CrmPublicController::class, 'brochure'])->where('token', '[A-Za-z0-9]{40}')->name('crm.public.brochure');
 Route::get('/crm-media/{file}',   [\App\Http\Controllers\CrmPublicController::class, 'media'])->where('file', \App\Support\CrmMedia::FILE_PATTERN)->name('crm.media');
 
 Route::get('/inquiries',            fn() => view('inquiries.index'))->name('inquiries.page');

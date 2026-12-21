@@ -167,7 +167,7 @@
                 <select class="cin" style="width:auto;height:32px" :value="b.machine_type ?? ''" @change="updateBrochure(b, { machine_type: $event.target.value || null })">
                   <option value="">All machines</option><option value="vehicle">Vehicle model</option><option value="shop">Shop model</option>
                 </select>
-                <a class="cbtn sm ghost" :href="b.file_url" target="_blank">Open</a>
+                <a class="cbtn sm ghost" :href="b.share_url" target="_blank">Open</a>
                 <button class="tg" :class="b.is_active && 'on'" @click="updateBrochure(b, { is_active: !b.is_active })"></button>
                 <button class="cbtn sm icon ghost" style="color:#dc2626" @click="deleteBrochure(b)">✕</button>
               </div>
@@ -190,15 +190,6 @@
             <button class="cbtn pri" @click="saveWa()" :disabled="saving">Save</button>
           </div>
           <div class="p-5 space-y-5">
-            <div class="rounded-xl p-4" style="background:var(--c-soft)">
-              <label class="clbl">Customer link address</label>
-              <input class="cin" x-model="wa.crm_public_link_base" placeholder="https://oreksglobal.com">
-              <div class="text-[12px] cmuted mt-1.5 leading-relaxed">
-                Quotation and brochure links sent to customers use this address, e.g.
-                <b x-text="(wa.crm_public_link_base || '{{ rtrim(url('/'), '/') }}').replace(/\/+$/, '') + '/q/K7P2QXMA'"></b>.
-                Leave blank to use this system's own address. The website must forward <b>/q/</b> and <b>/b/</b> links to this system (a one-line rule in its .htaccess file).
-              </div>
-            </div>
             <template x-for="m in waFields" :key="m[0]">
               <div>
                 <label class="clbl" x-text="m[1]"></label>
