@@ -136,6 +136,9 @@ class ProductController extends Controller
             'model' => 'nullable|string|max:100',
             'unit' => 'nullable|string|max:20',
             'description' => 'nullable|string',
+            'specifications' => 'nullable|array|max:60',
+            'specifications.*.label' => 'required|string|max:100',
+            'specifications.*.value' => 'nullable|string|max:1000',
             'cost_price' => 'nullable|numeric|min:0',
             'selling_price' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|numeric|min:0',
@@ -148,6 +151,7 @@ class ProductController extends Controller
 
         $openingStock = (float) ($data['opening_stock'] ?? 0);
         unset($data['opening_stock']);
+        $data = $this->cleanSpecifications($data);
 
         return DB::transaction(function () use ($data, $openingStock) {
             $data['code'] = $this->numbers->productCode();
@@ -188,6 +192,9 @@ class ProductController extends Controller
             'model' => 'nullable|string',
             'unit' => 'nullable|string|max:20',
             'description' => 'nullable|string',
+            'specifications' => 'nullable|array|max:60',
+            'specifications.*.label' => 'required|string|max:100',
+            'specifications.*.value' => 'nullable|string|max:1000',
             'cost_price' => 'nullable|numeric|min:0',
             'selling_price' => 'nullable|numeric|min:0',
             'reorder_level' => 'nullable|numeric|min:0',
@@ -198,8 +205,21 @@ class ProductController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
-        $product->update($data);
+        $product->update($this->cleanSpecifications($data));
         return response()->json($product->fresh(['category']));
+    }
+
+    /** Keep only filled-in specification rows, trimmed; none at all is stored as null. */
+    private function cleanSpecifications(array $data): array
+    {
+        if (array_key_exists('specifications', $data)) {
+            $rows = collect($data['specifications'] ?? [])
+                ->map(fn ($r) => ['label' => trim($r['label'] ?? ''), 'value' => trim($r['value'] ?? '')])
+                ->filter(fn ($r) => $r['label'] !== '' && $r['value'] !== '')
+                ->values()->all();
+            $data['specifications'] = $rows ?: null;
+        }
+        return $data;
     }
 
     public function destroy(Product $product): JsonResponse

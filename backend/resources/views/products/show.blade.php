@@ -63,6 +63,19 @@
                             <span class="badge" :class="product.branch?.name ? 'badge-gray' : 'badge-gray'" x-show="product.branch?.name" x-text="product.branch?.name"></span>
                         </div>
                         <p class="text-sm text-gray-600 dark:text-gray-300 mt-4" x-show="product.description" x-text="product.description"></p>
+                        <template x-if="(product.specifications ?? []).length">
+                            <div class="mt-4 rounded-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+                                <div class="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-gray-500 bg-gray-50 dark:bg-gray-800/60">Machine Specifications</div>
+                                <dl class="grid grid-cols-1 md:grid-cols-2">
+                                    <template x-for="(s, i) in product.specifications" :key="i">
+                                        <div class="flex gap-3 px-4 py-2 border-t border-gray-100 dark:border-gray-700 text-sm">
+                                            <dt class="w-36 flex-shrink-0 font-semibold text-gray-500 dark:text-gray-400" x-text="s.label"></dt>
+                                            <dd class="text-gray-800 dark:text-gray-100 whitespace-pre-line" x-text="s.value"></dd>
+                                        </div>
+                                    </template>
+                                </dl>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>

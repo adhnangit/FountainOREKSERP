@@ -51,6 +51,8 @@
       </div>
     </div>
 
+    @include('products._specs')
+
     {{-- Pricing & Stock --}}
     <div class="card overflow-hidden">
       <div class="flex items-center gap-3 px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40">
@@ -280,6 +282,7 @@
 <script>
 function productCreatePage() {
     return {
+        ...productSpecMixin(),
         categories: [],
         branches: [],
         submitting: false,
@@ -298,9 +301,11 @@ function productCreatePage() {
             reorder_level: 10,
             opening_stock: 0,
             description: '',
+            specifications: [],
             is_active: true,
         },
         async init() {
+            this.form.specifications = this.specRows([]);
             try {
                 const data = await apiFetch('/products/categories').then(r => r.json());
                 this.categories = data.data ?? data ?? [];
@@ -322,7 +327,7 @@ function productCreatePage() {
             if (!this.form.branch_id) { toast('Please select a branch', 'error'); return; }
             this.submitting = true;
             try {
-                await apiFetch('/products', { method: 'POST', body: JSON.stringify(this.form) });
+                await apiFetch('/products', { method: 'POST', body: JSON.stringify({ ...this.form, specifications: this.specPayload() }) });
                 toast('Product created successfully', 'success');
                 window.location.href = BASE + '/products';
             } catch (e) {

@@ -50,6 +50,8 @@
       </div>
     </div>
 
+    @include('products._specs')
+
     {{-- Pricing --}}
     <div class="card overflow-hidden">
       <div class="flex items-center gap-3 px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40">
@@ -170,6 +172,7 @@
 <script>
 function productEditPage() {
     return {
+        ...productSpecMixin(),
         categories: [],
         submitting: false,
         get id() { return window.location.pathname.split('/').filter(Boolean).at(-2); },
@@ -177,6 +180,7 @@ function productEditPage() {
             name: '', sku: '', barcode: '', description: '',
             category_id: '', unit: 'pcs',
             cost_price: 0, selling_price: 0, reorder_level: 10,
+            specifications: [],
             is_active: true,
         },
         async init() {
@@ -198,6 +202,7 @@ function productEditPage() {
                     selling_price: p.selling_price ?? 0,
                     reorder_level: p.reorder_level ?? 10,
                     is_active:    p.is_active     ?? true,
+                    specifications: this.specRows(p.specifications),
                 };
             } catch (e) {
                 toast('Failed to load product', 'error');
@@ -206,7 +211,7 @@ function productEditPage() {
         async submit() {
             this.submitting = true;
             try {
-                await apiFetch('/products/' + this.id, { method: 'PUT', body: JSON.stringify(this.form) });
+                await apiFetch('/products/' + this.id, { method: 'PUT', body: JSON.stringify({ ...this.form, specifications: this.specPayload() }) });
                 toast('Product updated', 'success');
                 window.location.href = BASE + '/products/' + this.id;
             } catch (e) {

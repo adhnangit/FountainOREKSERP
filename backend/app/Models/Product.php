@@ -12,11 +12,12 @@ class Product extends Model
 
     protected $fillable = [
         'branch_id', 'category_id', 'supplier_id', 'name', 'code', 'sku', 'brand', 'model',
-        'unit', 'description', 'cost_price', 'selling_price', 'reorder_level',
+        'unit', 'description', 'specifications', 'cost_price', 'selling_price', 'reorder_level',
         'valuation_method', 'track_serial', 'track_batch', 'has_expiry', 'image', 'is_active',
     ];
 
     protected $casts = [
+        'specifications' => 'array',
         'cost_price' => 'decimal:2',
         'selling_price' => 'decimal:2',
         'reorder_level' => 'decimal:2',
