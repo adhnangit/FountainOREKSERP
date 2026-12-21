@@ -130,6 +130,48 @@ class CrmLead extends Model
         return true;
     }
 
+    /** The furthest stage the follow-up checklist currently justifies. */
+    public function stepStage(): string
+    {
+        if ($this->demo_done_at || $this->demo_at) {
+            return 'demonstration';
+        }
+        if ($this->meeting_at) {
+            return 'meeting_scheduled';
+        }
+        if ($this->quotation_sent_at) {
+            return 'quotation_sent';
+        }
+        if ($this->brochure_sent_at) {
+            return 'brochure_sent';
+        }
+        $contacted = $this->activities()
+            ->whereIn('type', CrmActivity::SCHEDULABLE_TYPES)
+            ->where('is_system', false)
+            ->whereNotNull('completed_at')
+            ->exists();
+
+        return $contacted ? 'contacted' : 'new';
+    }
+
+    /**
+     * Undo counterpart of advanceTo(): after a checklist step is cleared, step the
+     * lead back — but only if it still sits on the stage that step put it in, so a
+     * stage someone chose by hand is never overridden. Returns the new stage, or null.
+     */
+    public function retreatFrom(string $stage): ?string
+    {
+        if ($this->stage !== $stage) {
+            return null;
+        }
+        $to = $this->stepStage();
+        if (array_search($to, self::STAGES, true) >= array_search($stage, self::STAGES, true)) {
+            return null;
+        }
+        $this->stage = $to;
+        return $to;
+    }
+
     /** Re-derive next_followup_at from the earliest pending follow-up. */
     public function refreshNextFollowup(): void
     {

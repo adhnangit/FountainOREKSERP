@@ -173,6 +173,132 @@
     </div>
 
     <!-- ════════════════════════════════════════
+         CRM — Inquiry summary (client's dashboard requirements):
+         total + district-wise, vehicle / shop model counts, positive amount
+         this month, month-wise inquiry count. Always all-time + current month.
+    ════════════════════════════════════════ -->
+    <div x-data="crmInquiryWidget()" x-init="init()" x-show="hasPerm('crm.view') && widgetVisible('crm_inquiries') && loaded" x-cloak class="space-y-3">
+
+      <div class="flex items-center gap-3">
+        <h2 class="text-[13px] font-extrabold tracking-tight text-gray-800 dark:text-gray-100">CRM Inquiries</h2>
+        <span class="sect-hd-badge" style="background:#eef2ff;color:#1B3EB6" x-text="s.month_label"></span>
+        <div class="flex-1 h-px bg-gray-200 dark:bg-gray-700"></div>
+        <a href="{{ url('/crm') }}" class="text-[12px] font-semibold text-indigo-600 hover:underline">Open CRM →</a>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="{{ url('/crm/leads') }}" class="kpi-card block" style="background:linear-gradient(135deg,#4f46e5,#312e81)">
+          <div class="flex items-center gap-3 px-4 py-5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,0.16)">
+              <svg style="width:18px;height:18px" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6-4a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[10.5px] font-semibold uppercase tracking-wider leading-none mb-1" style="color:rgba(255,255,255,0.6)">Total Inquiries</p>
+              <p class="text-[22px] font-black leading-none" x-text="n(s.total_all)"></p>
+              <p class="text-[10.5px] leading-none mt-1.5" style="color:rgba(255,255,255,0.7)"><b class="text-white" x-text="n(s.total_month)"></b> this month</p>
+            </div>
+          </div>
+          <div class="kpi-shine"></div>
+        </a>
+        <a href="{{ url('/crm/leads?machine_type=vehicle') }}" class="kpi-card block" style="background:linear-gradient(135deg,#0891b2,#075985)">
+          <div class="flex items-center gap-3 px-4 py-5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,0.16)">
+              <svg style="width:18px;height:18px" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v8H3zM14 10h4l3 3v2h-7zM7.5 18.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17.5 18.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[10.5px] font-semibold uppercase tracking-wider leading-none mb-1" style="color:rgba(255,255,255,0.6)">Vehicle Model</p>
+              <p class="text-[22px] font-black leading-none" x-text="n(s.vehicle_all)"></p>
+              <p class="text-[10.5px] leading-none mt-1.5" style="color:rgba(255,255,255,0.7)"><b class="text-white" x-text="n(s.vehicle_month)"></b> this month</p>
+            </div>
+          </div>
+          <div class="kpi-shine"></div>
+        </a>
+        <a href="{{ url('/crm/leads?machine_type=shop') }}" class="kpi-card block" style="background:linear-gradient(135deg,#d97706,#92400e)">
+          <div class="flex items-center gap-3 px-4 py-5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,0.16)">
+              <svg style="width:18px;height:18px" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[10.5px] font-semibold uppercase tracking-wider leading-none mb-1" style="color:rgba(255,255,255,0.6)">Shop Model</p>
+              <p class="text-[22px] font-black leading-none" x-text="n(s.shop_all)"></p>
+              <p class="text-[10.5px] leading-none mt-1.5" style="color:rgba(255,255,255,0.7)"><b class="text-white" x-text="n(s.shop_month)"></b> this month</p>
+            </div>
+          </div>
+          <div class="kpi-shine"></div>
+        </a>
+        <div class="kpi-card" style="background:linear-gradient(135deg,#059669,#065f46)">
+          <div class="flex items-center gap-3 px-4 py-5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:rgba(255,255,255,0.16)">
+              <svg style="width:18px;height:18px" class="text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-[10.5px] font-semibold uppercase tracking-wider leading-none mb-1" style="color:rgba(255,255,255,0.6)">Positive · This Month</p>
+              <p class="text-[19px] font-black leading-tight truncate" x-text="fmtMoney(s.positive_amount || 0)"></p>
+              <p class="text-[10.5px] leading-none mt-1" style="color:rgba(255,255,255,0.7)" title="Won, in negotiation, or open and marked hot">
+                <b class="text-white" x-text="n(s.positive_count)"></b> positive · <b class="text-white" x-text="fmtMoney(s.positive_won_amount || 0)"></b> won
+              </p>
+            </div>
+          </div>
+          <div class="kpi-shine"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        {{-- District-wise --}}
+        <div class="lg:col-span-2 card overflow-hidden flex flex-col">
+          <div class="sect-hd" style="background:linear-gradient(135deg,#312e81,#4f46e5)">
+            <div class="sect-hd-title">📍 District-wise Inquiries</div>
+            <span class="sect-hd-badge" x-text="districts.length + ' districts'"></span>
+          </div>
+          <div class="overflow-y-auto" style="max-height:276px">
+            <table class="w-full due-tbl">
+              <thead class="sticky top-0 bg-white dark:bg-gray-800"><tr><th>District</th><th style="text-align:right">This month</th><th style="width:42%">All-time</th></tr></thead>
+              <tbody>
+                <template x-for="r in districts" :key="r.district">
+                  <tr class="cursor-pointer" @click="r.district !== 'Not set' && (location.href = '{{ url('/crm/leads') }}?district=' + encodeURIComponent(r.district))">
+                    <td class="font-semibold" :class="r.district === 'Not set' ? 'text-gray-400' : ''" x-text="r.district"></td>
+                    <td style="text-align:right" class="font-extrabold tabular-nums" :class="r.month ? '' : 'text-gray-300 dark:text-gray-600'" x-text="r.month"></td>
+                    <td>
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 pbar" style="height:6px"><div class="pbar-fill" style="background:#4f46e5" :style="{ width: (r.total / maxDistrict * 100) + '%' }"></div></div>
+                        <span class="w-7 text-right font-bold tabular-nums text-[12.5px]" x-text="r.total"></span>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div x-show="!districts.length" class="chart-empty" style="height:160px">No inquiries yet</div>
+          </div>
+        </div>
+
+        {{-- Month-wise --}}
+        <div class="lg:col-span-3 card overflow-hidden">
+          <div class="sect-hd" style="background:linear-gradient(135deg,#0D2272,#1B3EB6)">
+            <div class="sect-hd-title">📈 Month-wise Inquiry Count</div>
+            <span class="sect-hd-badge" x-text="'Last 12 months · ' + n(monthly.reduce((a, m) => a + m.count, 0))"></span>
+          </div>
+          <div class="px-5 pt-7 pb-4">
+            <div class="flex items-end gap-1.5" style="height:200px">
+              <template x-for="(m, i) in monthly" :key="m.full">
+                <div class="flex-1 h-full flex flex-col justify-end items-center group relative" :title="m.full + ': ' + m.count + ' inquiries'">
+                  <div class="text-[11px] font-bold tabular-nums mb-1 text-gray-600 dark:text-gray-300" x-text="m.count || ''"></div>
+                  <div class="w-full rounded-t transition-all group-hover:opacity-80" style="max-width:34px;min-height:2px"
+                       :style="{ height: (m.count / maxMonth * 100) + '%', background: i === monthly.length - 1 ? '#1B3EB6' : 'rgba(27,62,182,0.35)' }"></div>
+                </div>
+              </template>
+            </div>
+            <div class="flex gap-1.5 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+              <template x-for="(m, i) in monthly" :key="m.full">
+                <div class="flex-1 text-center text-[10.5px]" :class="i === monthly.length - 1 ? 'font-extrabold text-gray-800 dark:text-gray-100' : 'text-gray-400'" x-text="m.label"></div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
          ROW 1 — Primary KPI Cards (compact horizontal)
     ════════════════════════════════════════ -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" x-show="widgetVisible('kpi_overview')" x-cloak>
@@ -1818,6 +1944,29 @@ function crmDueWidget() {
         const d = await r.json();
         this.counts = d.counts;
         this.items = [...d.overdue.map(a => ({ ...a, _overdue: true })), ...d.today].slice(0, 6);
+        this.loaded = true;
+      } catch (e) { /* non-fatal */ }
+    },
+  };
+}
+
+function crmInquiryWidget() {
+  return {
+    loaded: false, s: {}, districts: [], monthly: [],
+    get maxDistrict() { return Math.max(1, ...this.districts.map(r => r.total)); },
+    get maxMonth() { return Math.max(1, ...this.monthly.map(m => m.count)); },
+    n(v) { return (v ?? 0).toLocaleString(); },
+    async init() {
+      const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
+      const can = u.is_super_admin || (u.roles ?? []).includes('super_admin') || (u.permissions ?? []).includes('crm.view');
+      if (!can) return;
+      try {
+        const r = await fetch(API + '/crm/dashboard/summary', { headers: authHeaders() });  // plain fetch: a 403 here must stay silent
+        if (!r.ok) return;
+        const d = await r.json();
+        this.s = d.summary;
+        this.districts = d.districtSummary;
+        this.monthly = d.monthly;
         this.loaded = true;
       } catch (e) { /* non-fatal */ }
     },

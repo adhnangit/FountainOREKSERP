@@ -233,7 +233,7 @@
               </td>
               <td>
                 <div class="flex items-center gap-2" x-show="l.assignee">
-                  <div class="cavatar xs" :style="'background:' + CRM.repColor(l.assigned_to)" x-text="CRM.initials(l.assignee?.name)"></div>
+                  <div class="cavatar xs" :style="{ background: CRM.repColor(l.assigned_to) }" x-text="CRM.initials(l.assignee?.name)"></div>
                   <span class="text-[12.5px]" x-text="l.assignee?.name"></span>
                 </div>
                 <span class="text-[12px] cmuted" x-show="!l.assignee">Unassigned</span>
@@ -337,7 +337,7 @@
               <div class="flex items-center justify-between mt-2.5 pt-2" style="border-top:1px dashed var(--c-line)">
                 <span class="fu-chip" style="padding:2px 7px;font-size:11px" :class="l.next_followup_at ? CRM.dueState(l.next_followup_at) : 'none'"
                       x-text="l.next_followup_at ? CRM.relDay(l.next_followup_at) + ' · ' + CRM.time(l.next_followup_at) : (['won','lost'].includes(l.stage) ? CRM.ago(l.updated_at) : 'No follow-up')"></span>
-                <div class="cavatar xs" x-show="l.assignee" :title="l.assignee?.name" :style="'background:' + CRM.repColor(l.assigned_to)" x-text="CRM.initials(l.assignee?.name)"></div>
+                <div class="cavatar xs" x-show="l.assignee" :title="l.assignee?.name" :style="{ background: CRM.repColor(l.assigned_to) }" x-text="CRM.initials(l.assignee?.name)"></div>
               </div>
             </div>
           </template>

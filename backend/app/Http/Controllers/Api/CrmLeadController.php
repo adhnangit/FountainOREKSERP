@@ -401,12 +401,16 @@ class CrmLeadController extends Controller
         $at = isset($data['at']) ? \Carbon\Carbon::parse($data['at']) : now();
 
         DB::transaction(function () use ($lead, $data, $uid, $undo, $at) {
+            $stageBefore = $lead->stage;
+            $retreatFrom = null; // the stage the cleared step had set, when it was cleared
             switch ($data['step']) {
                 case 'brochure':
                     $lead->brochure_sent_at = $undo ? null : $at;
                     if (!$undo) {
                         $lead->advanceTo('brochure_sent');
                         $lead->last_contacted_at = now();
+                    } else {
+                        $retreatFrom = 'brochure_sent';
                     }
                     $this->log($lead, 'brochure', $undo ? 'Brochure step cleared' : 'Brochure marked as sent', $uid);
                     break;
@@ -415,6 +419,8 @@ class CrmLeadController extends Controller
                     $lead->quotation_sent_at = $undo ? null : $at;
                     if (!$undo) {
                         $lead->advanceTo('quotation_sent');
+                    } else {
+                        $retreatFrom = 'quotation_sent';
                     }
                     $this->log($lead, 'quotation', $undo ? 'Quotation step cleared' : 'Quotation marked as sent', $uid);
                     break;
@@ -425,6 +431,7 @@ class CrmLeadController extends Controller
                         $lead->meeting_location = null;
                         $lead->activities()->where('type', 'meeting')->whereNull('completed_at')->delete();
                         $this->log($lead, 'note', 'Meeting cancelled', $uid);
+                        $retreatFrom = 'meeting_scheduled';
                     } else {
                         abort_unless(isset($data['at']), 422, 'Choose the meeting date and time.');
                         $lead->meeting_at = $at;
@@ -443,6 +450,7 @@ class CrmLeadController extends Controller
                         $lead->demo_arrangements = null;
                         $lead->activities()->where('type', 'demo')->whereNull('completed_at')->delete();
                         $this->log($lead, 'note', 'Demonstration not required', $uid);
+                        $retreatFrom = 'demonstration';
                     } else {
                         $lead->demo_required = true;
                         $lead->demo_location = $data['location'] ?? $lead->demo_location;
@@ -466,9 +474,20 @@ class CrmLeadController extends Controller
                         $lead->advanceTo('demonstration');
                         $lead->activities()->where('type', 'demo')->whereNull('completed_at')
                             ->update(['completed_at' => now(), 'completed_by' => $uid, 'outcome' => 'completed']);
+                    } else {
+                        // Reopen the demo follow-up that "done" closed, so the calendar matches again.
+                        $lead->activities()->where('type', 'demo')->where('is_system', false)
+                            ->whereNotNull('completed_at')->where('outcome', 'completed')
+                            ->latest('completed_at')->limit(1)
+                            ->update(['completed_at' => null, 'completed_by' => null, 'outcome' => null]);
+                        $retreatFrom = 'demonstration';
                     }
                     $this->log($lead, 'note', $undo ? 'Demonstration completion cleared' : 'Demonstration completed', $uid);
                     break;
+            }
+
+            if ($retreatFrom && ($to = $lead->retreatFrom($retreatFrom))) {
+                $this->log($lead, 'stage', 'Stage: ' . self::STAGE_LABELS[$stageBefore] . ' → ' . self::STAGE_LABELS[$to], $uid);
             }
 
             $lead->save();

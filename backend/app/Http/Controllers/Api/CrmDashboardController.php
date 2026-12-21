@@ -111,8 +111,40 @@ class CrmDashboardController extends Controller
             ];
         });
 
-        // ── Client summary block — always all-time + the current calendar month,
-        //    independent of the period selector above. ──
+        ['summary' => $summary, 'districtSummary' => $districtSummary, 'monthly' => $monthly] = $this->inquirySummary($leads);
+
+        $recent = $leads()->with('assignee:id,name')->orderByDesc('id')->limit(6)
+            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'lead_source', 'district', 'assigned_to', 'created_at', 'temperature']);
+
+        $hot = $open()->where('temperature', 'hot')->with('assignee:id,name')
+            ->orderByRaw('next_followup_at IS NULL, next_followup_at ASC')->limit(6)
+            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'expected_value', 'next_followup_at', 'assigned_to', 'contact_no', 'whatsapp_no']);
+
+        $repColors = CrmLeadController::usersWithColors()->pluck('color', 'id');
+        $reps = $reps->map(fn ($r) => $r + ['color' => $repColors[$r['id']] ?? '#94a3b8']);
+
+        return response()->json(compact('kpis', 'funnel', 'sources', 'machines', 'districts', 'reps', 'trend', 'recent', 'hot', 'summary', 'districtSummary', 'monthly'));
+    }
+
+    /**
+     * The inquiry summary block on its own, for the home-page dashboard widget.
+     * Same figures as the CRM Overview, scoped to what the user may see.
+     */
+    public function summary(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json($this->inquirySummary(fn () => CrmLead::query()->visibleTo($user)));
+    }
+
+    /**
+     * The client's dashboard figures — always all-time plus the current calendar
+     * month, independent of any period selector.
+     *
+     * @param  \Closure(): \Illuminate\Database\Eloquent\Builder  $leads  fresh scoped lead query
+     */
+    private function inquirySummary(\Closure $leads): array
+    {
         $mStart = now()->startOfMonth()->toDateString();
         $mEnd = now()->endOfMonth()->toDateString();
         $thisMonth = fn () => $leads()->whereBetween('lead_date', [$mStart, $mEnd]);
@@ -141,27 +173,16 @@ class CrmDashboardController extends Controller
         $districtSummary = $districtAll->map(fn ($c, $d) => ['district' => $d, 'total' => (int) $c, 'month' => (int) ($districtMonth[$d] ?? 0)])
             ->sortByDesc(fn ($r) => [$r['month'], $r['total']])->values();
 
-        // Month-wise inquiry count — last 12 months
-        $monthly = collect(range(11, 0))->map(function ($i) use ($leads) {
-            $m = now()->startOfMonth()->subMonths($i);
+        // Month-wise inquiry count — last 12 months, one grouped query
+        $first = now()->startOfMonth()->subMonths(11);
+        $counts = $leads()->where('lead_date', '>=', $first->toDateString())
+            ->selectRaw("DATE_FORMAT(lead_date, '%Y-%m') ym, COUNT(*) c")->groupBy('ym')->pluck('c', 'ym');
+        $monthly = collect(range(0, 11))->map(function ($i) use ($first, $counts) {
+            $m = $first->copy()->addMonths($i);
 
-            return [
-                'label' => $m->format('M'),
-                'full' => $m->format('F Y'),
-                'count' => $leads()->whereBetween('lead_date', [$m->toDateString(), $m->copy()->endOfMonth()->toDateString()])->count(),
-            ];
+            return ['label' => $m->format('M'), 'full' => $m->format('F Y'), 'count' => (int) ($counts[$m->format('Y-m')] ?? 0)];
         });
 
-        $recent = $leads()->with('assignee:id,name')->orderByDesc('id')->limit(6)
-            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'lead_source', 'district', 'assigned_to', 'created_at', 'temperature']);
-
-        $hot = $open()->where('temperature', 'hot')->with('assignee:id,name')
-            ->orderByRaw('next_followup_at IS NULL, next_followup_at ASC')->limit(6)
-            ->get(['id', 'lead_code', 'customer_name', 'business_name', 'stage', 'expected_value', 'next_followup_at', 'assigned_to', 'contact_no', 'whatsapp_no']);
-
-        $repColors = CrmLeadController::usersWithColors()->pluck('color', 'id');
-        $reps = $reps->map(fn ($r) => $r + ['color' => $repColors[$r['id']] ?? '#94a3b8']);
-
-        return response()->json(compact('kpis', 'funnel', 'sources', 'machines', 'districts', 'reps', 'trend', 'recent', 'hot', 'summary', 'districtSummary', 'monthly'));
+        return ['summary' => $summary, 'districtSummary' => $districtSummary, 'monthly' => $monthly];
     }
 }

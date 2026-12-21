@@ -188,7 +188,7 @@
             <div class="step-dot" x-html="lead.meeting_at && new Date(lead.meeting_at) < new Date() ? checkSvg : CRM.icon('meeting')"></div>
             <div class="flex-1 min-w-0">
               <div class="step-t">Meeting
-                <span class="cbadge" :style="CRM.badge(CRM.type('meeting'))" x-show="lead.meeting_at" x-text="CRM.dateTime(lead.meeting_at)"></span>
+                <template x-if="lead.meeting_at"><span class="cbadge" :style="CRM.badge(CRM.type('meeting'))" x-text="CRM.dateTime(lead.meeting_at)"></span></template>
               </div>
               <div class="step-d" x-text="lead.meeting_at ? ('📍 ' + (lead.meeting_location || 'Location not set') + ' · ' + CRM.relDay(lead.meeting_at)) : 'Schedule a meeting — it lands on the calendar with a reminder.'"></div>
             </div>
@@ -204,7 +204,7 @@
             <div class="flex-1 min-w-0">
               <div class="step-t">Demonstration
                 <span class="cbadge" style="background:var(--c-soft);color:var(--c-ink3)" x-show="!lead.demo_required">If needed</span>
-                <span class="cbadge" :style="CRM.badge(CRM.type('demo'))" x-show="lead.demo_at && !lead.demo_done_at" x-text="CRM.dateTime(lead.demo_at)"></span>
+                <template x-if="lead.demo_at && !lead.demo_done_at"><span class="cbadge" :style="CRM.badge(CRM.type('demo'))" x-text="CRM.dateTime(lead.demo_at)"></span></template>
                 <span class="cbadge" style="background:#d1fae5;color:#047857" x-show="lead.demo_done_at" x-text="'Done ' + CRM.date(lead.demo_done_at)"></span>
               </div>
               <div class="step-d" x-show="!lead.demo_required">Visit the business place to demonstrate the machine.</div>
@@ -263,7 +263,7 @@
                 </div>
               </div>
             </template>
-            <div x-show="!pending().length" class="text-center py-5" :style="sequence().length ? 'border-top:1px dashed var(--c-line);margin-top:6px' : ''">
+            <div x-show="!pending().length" class="text-center py-5" :style="sequence().length ? { borderTop: '1px dashed var(--c-line)', marginTop: '6px' } : {}">
               <div class="text-[13px] font-semibold" :class="['won','lost'].includes(lead.stage) ? 'cmuted' : ''" style="color:#d97706" x-text="['won','lost'].includes(lead.stage) ? 'Lead closed — no follow-ups needed.' : '⚠ No follow-up scheduled — this lead may go cold.'"></div>
               <button class="cbtn sm mt-3" @click="openSchedule(lead)" x-show="can.manage && !['won','lost'].includes(lead.stage)">Schedule one now</button>
             </div>

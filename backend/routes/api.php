@@ -347,6 +347,7 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     Route::middleware('permission:crm.view')->group(function () {
         Route::get('/crm/meta', [CrmLeadController::class, 'meta']);
         Route::get('/crm/dashboard', [CrmDashboardController::class, 'index']);
+        Route::get('/crm/dashboard/summary', [CrmDashboardController::class, 'summary']);
         Route::get('/crm/agenda', [CrmActivityController::class, 'agenda']);
         Route::get('/crm/activities', [CrmActivityController::class, 'index']);
         Route::get('/crm/leads', [CrmLeadController::class, 'index']);

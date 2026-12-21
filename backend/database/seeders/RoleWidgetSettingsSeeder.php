@@ -21,21 +21,22 @@ class RoleWidgetSettingsSeeder extends Seeder
         ['key' => 'due_tables',         'label' => 'Monthly Due Tables (Sales & Purchases)'],
         ['key' => 'low_stock',          'label' => 'Low Stock Alerts'],
         ['key' => 'crm_followups',      'label' => 'CRM Follow-ups Due (Today & Overdue)'],
+        ['key' => 'crm_inquiries',      'label' => 'CRM Inquiry Summary (Totals, Districts, Month-wise)'],
     ];
 
     private const ROLE_DEFAULTS = [
         'super_admin' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',
             'branch_performance', 'target_progress', 'today_sales',
-            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups',
+            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups', 'crm_inquiries',
         ],
         'branch_manager' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',
             'branch_performance', 'target_progress', 'today_sales',
-            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups',
+            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups', 'crm_inquiries',
         ],
         'sales_person' => [
-            'crm_followups', 'kpi_overview', 'today_sales', 'target_progress', 'low_stock',
+            'crm_followups', 'crm_inquiries', 'kpi_overview', 'today_sales', 'target_progress', 'low_stock',
         ],
         'accountant' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',
