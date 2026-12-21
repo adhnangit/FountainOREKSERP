@@ -99,6 +99,53 @@ class CrmLead extends Model
     }
 
     /** Sales people only see leads they own unless granted crm.view_all. */
+    /** Progress statuses, in order — what has really happened (see progressSql). */
+    public const PROGRESS = [
+        'new' => 'New',
+        'contacted' => 'Contacted',
+        'brochure_sent' => 'Brochure Sent',
+        'quotation_sent' => 'Quotation Sent',
+        'meeting_scheduled' => 'Meeting Scheduled',
+        'meeting_completed' => 'Meeting Completed',
+        'demo_scheduled' => 'Demo Scheduled',
+        'demo_completed' => 'Demo Completed',
+        'won' => 'Won',
+        'lost' => 'Lost',
+    ];
+
+    /**
+     * SQL for a lead's progress status, read from the follow-up steps actually done
+     * rather than the pipeline stage. Must stay in step with CRM.progress() in
+     * resources/views/crm/_shared.blade.php, which draws the same badge client-side.
+     */
+    public static function progressSql(): string
+    {
+        $done = fn (string $extra) => "EXISTS (SELECT 1 FROM crm_activities a WHERE a.lead_id = crm_leads.id"
+            . " AND a.is_system = 0 AND a.completed_at IS NOT NULL AND {$extra})";
+
+        return "CASE"
+            . " WHEN crm_leads.stage IN ('won', 'lost') THEN crm_leads.stage"
+            . " WHEN crm_leads.demo_done_at IS NOT NULL THEN 'demo_completed'"
+            . " WHEN crm_leads.demo_at IS NOT NULL THEN 'demo_scheduled'"
+            . " WHEN " . $done("a.type = 'meeting'") . " THEN 'meeting_completed'"
+            . " WHEN crm_leads.meeting_at IS NOT NULL THEN 'meeting_scheduled'"
+            . " WHEN crm_leads.quotation_sent_at IS NOT NULL THEN 'quotation_sent'"
+            . " WHEN crm_leads.brochure_sent_at IS NOT NULL THEN 'brochure_sent'"
+            . " WHEN " . $done("a.type <> 'note'") . " THEN 'contacted'"
+            . " ELSE 'new' END";
+    }
+
+    /** Filter by one or more progress statuses (keys of PROGRESS). */
+    public function scopeWhereProgress(Builder $q, array $keys): Builder
+    {
+        $keys = array_values(array_intersect($keys, array_keys(self::PROGRESS)));
+        if (!$keys) {
+            return $q;
+        }
+
+        return $q->whereRaw('(' . self::progressSql() . ') IN (' . implode(',', array_fill(0, count($keys), '?')) . ')', $keys);
+    }
+
     /**
      * Adds the two facts the progress badge needs beyond the lead's own columns
      * (see CRM.progress in the frontend): meeting_done and contacted.

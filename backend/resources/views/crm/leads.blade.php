@@ -110,7 +110,11 @@
         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         <input class="cin" x-model="f.search" @input.debounce.350ms="reload()" placeholder="Search name, business, phone, LD-…">
       </div>
-      <select class="cin" style="width:auto" x-model="f.stage" @change="reload()" x-show="view === 'table'">
+      <select class="cin" style="width:auto" x-model="f.progress" @change="reload()" title="What has actually happened with the lead">
+        <option value="">All statuses</option>
+        <template x-for="p in CRM.PROGRESS" :key="p[0]"><option :value="p[0]" x-text="p[1]"></option></template>
+      </select>
+      <select class="cin" style="width:auto" x-model="f.stage" @change="reload()" x-show="view === 'table'" title="Pipeline stage">
         <option value="">All stages</option>
         <template x-for="s in CRM.STAGE_KEYS" :key="s"><option :value="s" x-text="CRM.stage(s).label"></option></template>
       </select>
@@ -380,7 +384,7 @@ function leadsPage() {
     view: localStorage.getItem('crm_leads_view') || 'table',
     page: 1, perPage: 15, pg: { total: 0, from: 0, to: 0, last_page: 1 },
     showMore: !!(qs.get('district') || qs.get('machine_type')), activeQuick: qs.get('followup') || (qs.get('temperature') === 'hot' ? 'hot' : 'all'),
-    f: { search: qs.get('search') || '', stage: qs.get('stage') || '', lead_source: qs.get('lead_source') || '', assigned_to: qs.get('assigned_to') || '',
+    f: { search: qs.get('search') || '', progress: qs.get('progress') || '', stage: qs.get('stage') || '', lead_source: qs.get('lead_source') || '', assigned_to: qs.get('assigned_to') || '',
          district: qs.get('district') || '', machine_type: qs.get('machine_type') || '', business_type: '', temperature: qs.get('temperature') || '', date_from: '', date_to: '',
          followup: qs.get('followup') || '', status: qs.get('status') || '', sort: qs.get('followup') ? 'followup' : 'latest' },
     quick: [
@@ -429,7 +433,7 @@ function leadsPage() {
       this.reload();
     },
     moreCount() { return ['district', 'machine_type', 'business_type', 'temperature', 'date_from', 'date_to'].filter(k => this.f[k]).length; },
-    hasFilters() { return this.moreCount() || this.f.search || this.f.stage || this.f.lead_source || this.f.assigned_to || this.f.followup || this.f.status; },
+    hasFilters() { return this.moreCount() || this.f.search || this.f.progress || this.f.stage || this.f.lead_source || this.f.assigned_to || this.f.followup || this.f.status; },
     clearFilters() {
       Object.keys(this.f).forEach(k => { if (k !== 'sort') this.f[k] = ''; });
       this.activeQuick = 'all'; history.replaceState(null, '', location.pathname); this.reload();

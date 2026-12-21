@@ -237,14 +237,14 @@
     {{-- Funnel --}}
     <div class="crm-card xl:col-span-2">
       <div class="crm-card-hd">
-        <div><div class="crm-card-title">Sales Pipeline</div><div class="crm-card-sub">All leads by current stage</div></div>
+        <div><div class="crm-card-title">Sales Pipeline</div><div class="crm-card-sub">All leads by status — steps actually completed</div></div>
         <a class="cbtn sm ghost" href="{{ url('/crm/leads') }}" @click="localStorage.setItem('crm_leads_view','board')">Board →</a>
       </div>
       <div class="px-5 py-4">
-        <template x-for="s in d.funnel ?? []" :key="s.stage">
-          <a class="fn-row ctip" :href="BASE + '/crm/leads?stage=' + s.stage" :data-tip="s.label + ': ' + s.count + ' leads · ' + CRM.money(s.value)">
+        <template x-for="s in d.funnel ?? []" :key="s.key">
+          <a class="fn-row ctip" :href="BASE + '/crm/leads?progress=' + s.key" :data-tip="s.label + ': ' + s.count + ' leads · ' + CRM.money(s.value)">
             <div class="fn-lbl" x-text="s.label"></div>
-            <div class="fn-track"><div class="fn-bar" :style="`width:${funnelPct(s.count)}%;background:${s.stage === 'won' ? '#059669' : s.stage === 'lost' ? '#94a3b8' : 'var(--s1)'}`"></div></div>
+            <div class="fn-track"><div class="fn-bar" :style="`width:${funnelPct(s.count)}%;background:${s.key === 'won' ? '#059669' : s.key === 'lost' ? '#94a3b8' : 'var(--s1)'}`"></div></div>
             <div class="fn-n" x-text="s.count"></div>
           </a>
         </template>

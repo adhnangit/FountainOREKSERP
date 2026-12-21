@@ -217,6 +217,12 @@ window.CRM = (() => {
      * outcomes, so those come from the stage. Needs the step columns plus
      * meeting_done and contacted (the API adds them via withProgress()).
      */
+    /** Progress statuses in order — same keys as CrmLead::PROGRESS on the server. */
+    PROGRESS: [
+      ['new', 'New'], ['contacted', 'Contacted'], ['brochure_sent', 'Brochure Sent'], ['quotation_sent', 'Quotation Sent'],
+      ['meeting_scheduled', 'Meeting Scheduled'], ['meeting_completed', 'Meeting Completed'],
+      ['demo_scheduled', 'Demo Scheduled'], ['demo_completed', 'Demo Completed'], ['won', 'Won'], ['lost', 'Lost'],
+    ],
     progress(l) {
       const s = k => this.stage(k), v = (label, k) => ({ ...s(k), label });
       if (!l) return s('new');

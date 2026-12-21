@@ -174,6 +174,9 @@ class CrmLeadController extends Controller
         if ($v = $request->input('stage')) {
             $q->whereIn('stage', explode(',', $v));
         }
+        if ($v = $request->input('progress')) {
+            $q->whereProgress(explode(',', $v));
+        }
 
         if ($v = $request->input('assigned_to')) {
             $v === 'unassigned' ? $q->whereNull('assigned_to') : $q->where('assigned_to', $v);

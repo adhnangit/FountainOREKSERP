@@ -52,13 +52,15 @@ class CrmDashboardController extends Controller
                 ->whereBetween('sent_at', [$from, $to])->count(),
         ];
 
-        // Funnel — current pipeline snapshot by stage
-        $byStage = $leads()->selectRaw('stage, COUNT(*) c, SUM(expected_value) v')->groupBy('stage')->get()->keyBy('stage');
-        $funnel = collect(CrmLead::STAGES)->map(fn ($s) => [
-            'stage' => $s,
-            'label' => CrmLeadController::STAGE_LABELS[$s],
-            'count' => (int) ($byStage[$s]->c ?? 0),
-            'value' => (float) ($byStage[$s]->v ?? 0),
+        // Funnel — every lead by progress status (what has really happened),
+        // the same status the badges show — not the pipeline stage.
+        $byProgress = $leads()->selectRaw(CrmLead::progressSql() . ' p, COUNT(*) c, SUM(expected_value) v')
+            ->groupBy('p')->get()->keyBy('p');
+        $funnel = collect(CrmLead::PROGRESS)->map(fn ($label, $key) => [
+            'key' => $key,
+            'label' => $label,
+            'count' => (int) ($byProgress[$key]->c ?? 0),
+            'value' => (float) ($byProgress[$key]->v ?? 0),
         ])->values();
 
         // Lead sources in period, with conversion
