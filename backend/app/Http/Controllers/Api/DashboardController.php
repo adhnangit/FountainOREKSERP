@@ -62,6 +62,60 @@ class DashboardController extends Controller
         ]);
     }
 
+    /**
+     * The signed-in user's own CRM reminders for the home dashboard: every pending
+     * follow-up, meeting and demonstration on their open leads (the same "mine" rule
+     * as the CRM agenda). Overdue first, then by priority (lead temperature), then by date.
+     */
+    public function myReminders(Request $request): JsonResponse
+    {
+        $uid = $request->user()->id;
+        $today = Carbon::today();
+        $rank = ['High' => 0, 'Medium' => 1, 'Low' => 2];
+        // Hot leads are high priority, warm medium, cold low.
+        $items = \App\Models\CrmActivity::query()
+            ->where('is_system', false)
+            ->whereNull('completed_at')
+            ->whereHas('lead', fn ($q) => $q->whereNotIn('stage', \App\Models\CrmLead::CLOSED_STAGES))
+            ->where(fn ($w) => $w->where('assigned_to', $uid)
+                ->orWhere(fn ($x) => $x->whereNull('assigned_to')->whereHas('lead', fn ($l) => $l->where('assigned_to', $uid)->orWhere('created_by', $uid))))
+            ->with('lead:id,customer_name,business_name,temperature')
+            ->orderBy('scheduled_at')->limit(300)
+            ->get()
+            ->map(fn ($a) => [
+                'kind' => 'crm', 'id' => $a->id, 'lead_id' => $a->lead_id, 'type' => $a->type,
+                'title' => ($a->title ?: (['whatsapp' => 'WhatsApp', 'demo' => 'Demonstration', 'visit' => 'Site visit'][$a->type] ?? ucfirst($a->type))) . ' — ' . ($a->lead?->customer_name ?? 'Lead'),
+                'context' => $a->lead?->business_name,
+                'priority' => ['hot' => 'High', 'cold' => 'Low'][$a->lead?->temperature] ?? 'Medium',
+                'status' => 'Pending', 'due' => $a->scheduled_at->format('Y-m-d'), 'time' => $a->scheduled_at->format('g:i A'),
+            ]);
+
+        $todayStr = $today->format('Y-m-d');
+        $weekStr = $today->copy()->addDays(7)->format('Y-m-d');
+        $items = $items->map(function ($i) use ($todayStr, $weekStr) {
+            $i['bucket'] = !$i['due'] ? 'later' : ($i['due'] < $todayStr ? 'overdue' : ($i['due'] === $todayStr ? 'today' : ($i['due'] <= $weekStr ? 'week' : 'later')));
+            return $i;
+        })->sortBy(fn ($i) => [
+            ['overdue' => 0, 'today' => 1, 'week' => 2, 'later' => 3][$i['bucket']],
+            $rank[$i['priority']] ?? 1,
+            $i['due'] ?? '9999-12-31',
+        ])->values();
+
+        return response()->json([
+            'items' => $items->take(60),
+            'counts' => [
+                'total' => $items->count(),
+                'overdue' => $items->where('bucket', 'overdue')->count(),
+                'today' => $items->where('bucket', 'today')->count(),
+                'week' => $items->where('bucket', 'week')->count(),
+                'later' => $items->where('bucket', 'later')->count(),
+                'High' => $items->where('priority', 'High')->count(),
+                'Medium' => $items->where('priority', 'Medium')->count(),
+                'Low' => $items->where('priority', 'Low')->count(),
+            ],
+        ]);
+    }
+
     public function customerMap(Request $request): JsonResponse
     {
         $branchId = $this->branchContext->getBranchId();

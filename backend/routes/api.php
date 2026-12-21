@@ -88,6 +88,8 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/dashboard/customer-map', [DashboardController::class, 'customerMap']);
     });
+    // The signed-in user's own CRM follow-ups, meetings and demos for the home dashboard
+    Route::middleware('permission:crm.view')->get('/dashboard/my-reminders', [DashboardController::class, 'myReminders']);
     // Widget layout is personal UI preference — no extra gate beyond auth
     Route::get('/dashboard-widget-settings', [DashboardWidgetSettingsController::class, 'forCurrentUser']);
     Route::post('/dashboard-widget-settings', [DashboardWidgetSettingsController::class, 'save']);

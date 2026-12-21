@@ -243,57 +243,124 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        {{-- District-wise --}}
-        <div class="lg:col-span-2 card overflow-hidden flex flex-col">
-          <div class="sect-hd" style="background:linear-gradient(135deg,#312e81,#4f46e5)">
-            <div class="sect-hd-title">📍 District-wise Inquiries</div>
-            <span class="sect-hd-badge" x-text="districts.length + ' districts'"></span>
-          </div>
-          <div class="overflow-y-auto" style="max-height:276px">
-            <table class="w-full due-tbl">
-              <thead class="sticky top-0 bg-white dark:bg-gray-800"><tr><th>District</th><th style="text-align:right">This month</th><th style="width:42%">All-time</th></tr></thead>
-              <tbody>
-                <template x-for="r in districts" :key="r.district">
-                  <tr class="cursor-pointer" @click="r.district !== 'Not set' && (location.href = '{{ url('/crm/leads') }}?district=' + encodeURIComponent(r.district))">
-                    <td class="font-semibold" :class="r.district === 'Not set' ? 'text-gray-400' : ''" x-text="r.district"></td>
-                    <td style="text-align:right" class="font-extrabold tabular-nums" :class="r.month ? '' : 'text-gray-300 dark:text-gray-600'" x-text="r.month"></td>
-                    <td>
-                      <div class="flex items-center gap-2">
-                        <div class="flex-1 pbar" style="height:6px"><div class="pbar-fill" style="background:#4f46e5" :style="{ width: (r.total / maxDistrict * 100) + '%' }"></div></div>
-                        <span class="w-7 text-right font-bold tabular-nums text-[12.5px]" x-text="r.total"></span>
-                      </div>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-            <div x-show="!districts.length" class="chart-empty" style="height:160px">No inquiries yet</div>
-          </div>
-        </div>
+    </div>
 
-        {{-- Month-wise --}}
-        <div class="lg:col-span-3 card overflow-hidden">
-          <div class="sect-hd" style="background:linear-gradient(135deg,#0D2272,#1B3EB6)">
-            <div class="sect-hd-title">📈 Month-wise Inquiry Count</div>
-            <span class="sect-hd-badge" x-text="'Last 12 months · ' + n(monthly.reduce((a, m) => a + m.count, 0))"></span>
-          </div>
-          <div class="px-5 pt-7 pb-4">
-            <div class="flex items-end gap-1.5" style="height:200px">
-              <template x-for="(m, i) in monthly" :key="m.full">
-                <div class="flex-1 h-full flex flex-col justify-end items-center group relative" :title="m.full + ': ' + m.count + ' inquiries'">
-                  <div class="text-[11px] font-bold tabular-nums mb-1 text-gray-600 dark:text-gray-300" x-text="m.count || ''"></div>
-                  <div class="w-full rounded-t transition-all group-hover:opacity-80" style="max-width:34px;min-height:2px"
-                       :style="{ height: (m.count / maxMonth * 100) + '%', background: i === monthly.length - 1 ? '#1B3EB6' : 'rgba(27,62,182,0.35)' }"></div>
+    <!-- ════════════════════════════════════════
+         Compact CRM district / month panels + the signed-in user's reminders
+    ════════════════════════════════════════ -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4" x-data="{ crmOn: false }" x-show="hasPerm('crm.view') && (crmOn || widgetVisible('my_reminders'))" x-cloak>
+
+      <template x-if="hasPerm('crm.view') && widgetVisible('crm_inquiries')">
+        <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 items-start" x-data="crmInquiryWidget()" x-init="init().then(() => crmOn = loaded)" x-show="loaded">
+          {{-- District-wise: top 5, the rest on request --}}
+          <div class="card overflow-hidden">
+            <div class="sect-hd" style="background:linear-gradient(135deg,#312e81,#4f46e5)">
+              <div class="sect-hd-title">📍 Districts</div>
+              <span class="sect-hd-badge" x-text="districts.length + (districts.length === 1 ? ' district' : ' districts')"></span>
+            </div>
+            <div :class="allDistricts && 'overflow-y-auto'" :style="allDistricts ? 'max-height:300px' : ''">
+              <template x-for="r in (allDistricts ? districts : districts.slice(0, 5))" :key="r.district">
+                <div class="flex items-center gap-3 px-4 py-2 border-b border-gray-50 dark:border-gray-700/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                     @click="r.district !== 'Not set' && (location.href = '{{ url('/crm/leads') }}?district=' + encodeURIComponent(r.district))"
+                     :title="r.district + ': ' + r.total + ' all-time, ' + r.month + ' this month'">
+                  <div class="w-24 truncate text-[12.5px] font-semibold" :class="r.district === 'Not set' ? 'text-gray-400' : 'text-gray-700 dark:text-gray-200'" x-text="r.district"></div>
+                  <div class="flex-1 pbar" style="height:6px"><div class="pbar-fill" style="background:#4f46e5" :style="{ width: (r.total / maxDistrict * 100) + '%' }"></div></div>
+                  <div class="w-8 text-right text-[12.5px] font-extrabold tabular-nums text-gray-800 dark:text-gray-100" x-text="r.total"></div>
+                  <div class="w-9 text-right text-[11px] font-bold tabular-nums" :class="r.month ? 'text-emerald-600' : 'text-gray-300 dark:text-gray-600'" x-text="r.month ? '+' + r.month : '–'"></div>
                 </div>
               </template>
+              <div x-show="!districts.length" class="chart-empty" style="height:110px">No inquiries yet</div>
             </div>
-            <div class="flex gap-1.5 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-              <template x-for="(m, i) in monthly" :key="m.full">
-                <div class="flex-1 text-center text-[10.5px]" :class="i === monthly.length - 1 ? 'font-extrabold text-gray-800 dark:text-gray-100' : 'text-gray-400'" x-text="m.label"></div>
-              </template>
+            <div class="flex items-center justify-between px-4 py-2 text-[11px]">
+              <span class="text-gray-400">All-time · <span class="text-emerald-600 font-semibold">+this month</span></span>
+              <button type="button" x-show="districts.length > 5" @click="allDistricts = !allDistricts" class="font-bold text-indigo-600 hover:underline"
+                      x-text="allDistricts ? 'Show less' : 'View all ' + districts.length + ' →'"></button>
             </div>
           </div>
+
+          {{-- Month-wise: last 3 months, 12 on request --}}
+          <div class="card overflow-hidden">
+            <div class="sect-hd" style="background:linear-gradient(135deg,#0D2272,#1B3EB6)">
+              <div class="sect-hd-title">📈 Inquiries by month</div>
+              <div class="flex rounded-lg overflow-hidden text-[10.5px] font-bold" style="background:rgba(255,255,255,.14)">
+                <template x-for="o in [3, 12]" :key="o">
+                  <button type="button" class="px-2 py-1" :style="months === o ? 'background:#fff;color:#1B3EB6' : 'color:rgba(255,255,255,.8)'" @click="months = o" x-text="o + 'M'"></button>
+                </template>
+              </div>
+            </div>
+            <div class="px-4 pt-4 pb-3">
+              <div class="flex items-end" :class="months === 3 ? 'gap-4 px-3' : 'gap-1'" style="height:150px">
+                <template x-for="(m, i) in shownMonths" :key="m.full">
+                  <div class="flex-1 h-full flex flex-col justify-end items-center group" :title="m.full + ': ' + m.count + ' inquiries'">
+                    <div class="text-[11px] font-bold tabular-nums mb-1 text-gray-600 dark:text-gray-300" x-text="m.count || ''"></div>
+                    <div class="w-full rounded-t transition-all group-hover:opacity-80" style="min-height:2px"
+                         :style="{ maxWidth: months === 3 ? '44px' : '22px', height: (m.count / maxShown * 100) + '%', background: i === shownMonths.length - 1 ? '#1B3EB6' : 'rgba(27,62,182,0.35)' }"></div>
+                  </div>
+                </template>
+              </div>
+              <div class="flex mt-2 pt-2 border-t border-gray-100 dark:border-gray-700" :class="months === 3 ? 'gap-4 px-3' : 'gap-1'">
+                <template x-for="(m, i) in shownMonths" :key="m.full">
+                  <div class="flex-1 text-center" :class="[months === 3 ? 'text-[11px]' : 'text-[9.5px]', i === shownMonths.length - 1 ? 'font-extrabold text-gray-800 dark:text-gray-100' : 'text-gray-400']" x-text="months === 3 ? m.label + ' ' + m.full.slice(-2) : m.label.slice(0, 1)"></div>
+                </template>
+              </div>
+              <div class="text-[11px] text-gray-400 mt-2 text-center"><b class="text-gray-700 dark:text-gray-200" x-text="n(shownMonths.reduce((a, m) => a + m.count, 0))"></b> in the last <span x-text="months"></span> months</div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      {{-- My CRM Reminders: the signed-in user's pending follow-ups, meetings and demos --}}
+      <div x-data="myRemindersWidget()" x-init="init()" x-show="hasPerm('crm.view') && widgetVisible('my_reminders') && loaded" x-cloak
+           class="card overflow-hidden flex flex-col" :class="crmOn ? 'lg:col-span-5' : 'lg:col-span-12'">
+        <div class="sect-hd" style="background:linear-gradient(135deg,#7c2d12,#ea580c)">
+          <div class="sect-hd-title">🔔 My CRM Reminders</div>
+          <span class="sect-hd-badge" x-text="c.total ? c.total + ' open' : 'All clear'"></span>
+        </div>
+        <template x-if="c.total">
+          <div class="px-4 pt-3 pb-2 space-y-2.5 border-b border-gray-100 dark:border-gray-700">
+            {{-- When: overdue / today / this week / later --}}
+            <div class="grid grid-cols-4 gap-2">
+              <template x-for="b in buckets" :key="b.k">
+                <button type="button" class="rounded-lg px-2 py-1.5 text-left transition" @click="filter = filter === b.k ? '' : b.k"
+                        :style="filter === b.k ? { background: b.bg, boxShadow: '0 0 0 2px ' + b.c } : { background: b.bg }">
+                  <div class="text-[17px] font-black leading-none tabular-nums" :style="{ color: b.c }" x-text="c[b.k] || 0"></div>
+                  <div class="text-[10px] font-semibold mt-0.5 text-gray-600" x-text="b.l"></div>
+                </button>
+              </template>
+            </div>
+            {{-- Priority mix --}}
+            <div>
+              <div class="flex h-2 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700" style="gap:2px">
+                <template x-for="p in prios" :key="p.k">
+                  <div :style="{ width: (c[p.k] / c.total * 100) + '%', background: p.c }" x-show="c[p.k]"></div>
+                </template>
+              </div>
+              <div class="flex gap-3 mt-1.5 text-[10.5px]">
+                <template x-for="p in prios" :key="p.k">
+                  <button type="button" class="flex items-center gap-1 hover:underline" @click="prio = prio === p.k ? '' : p.k" :class="prio === p.k ? 'font-extrabold text-gray-800 dark:text-gray-100' : 'text-gray-500'">
+                    <span class="w-2 h-2 rounded-full" :style="{ background: p.c }"></span>
+                    <span x-text="p.k + ' ' + (c[p.k] || 0)"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+        <div class="flex-1 overflow-y-auto" style="max-height:268px">
+          <template x-for="it in shown" :key="it.kind + it.id">
+            <a :href="linkFor(it)" class="flex items-start gap-3 px-4 py-2.5 border-b border-gray-50 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+              <span class="mt-1 w-2 h-2 rounded-full flex-shrink-0" :style="{ background: prioColor(it.priority) }" :title="it.priority + ' priority'"></span>
+              <div class="flex-1 min-w-0">
+                <div class="text-[12.5px] font-semibold text-gray-800 dark:text-gray-100 truncate" x-text="icon(it) + ' ' + it.title"></div>
+                <div class="text-[11px] text-gray-400 truncate" x-text="[kindLabel(it), it.context].filter(Boolean).join(' · ')"></div>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <div class="text-[11px] font-bold whitespace-nowrap" :style="{ color: it.bucket === 'overdue' ? '#dc2626' : it.bucket === 'today' ? '#ea580c' : '#6b7280' }" x-text="when(it)"></div>
+                <div class="text-[10px] font-bold uppercase tracking-wide" :style="{ color: prioColor(it.priority) }" x-text="it.priority"></div>
+              </div>
+            </a>
+          </template>
+          <div x-show="!shown.length" class="chart-empty" style="height:120px" x-text="c.total ? 'Nothing matches this filter' : '🎉 No pending follow-ups'"></div>
         </div>
       </div>
     </div>
@@ -1953,20 +2020,65 @@ function crmDueWidget() {
 function crmInquiryWidget() {
   return {
     loaded: false, s: {}, districts: [], monthly: [],
+    allDistricts: false, months: 3,
     get maxDistrict() { return Math.max(1, ...this.districts.map(r => r.total)); },
-    get maxMonth() { return Math.max(1, ...this.monthly.map(m => m.count)); },
+    get shownMonths() { return this.monthly.slice(-this.months); },
+    get maxShown() { return Math.max(1, ...this.shownMonths.map(m => m.count)); },
     n(v) { return (v ?? 0).toLocaleString(); },
     async init() {
       const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
       const can = u.is_super_admin || (u.roles ?? []).includes('super_admin') || (u.permissions ?? []).includes('crm.view');
       if (!can) return;
       try {
-        const r = await fetch(API + '/crm/dashboard/summary', { headers: authHeaders() });  // plain fetch: a 403 here must stay silent
-        if (!r.ok) return;
-        const d = await r.json();
+        // The KPI cards and the district / month panels are two instances: share one request.
+        window._crmSummary ??= fetch(API + '/crm/dashboard/summary', { headers: authHeaders() })  // plain fetch: a 403 here must stay silent
+          .then(r => r.ok ? r.json() : null).catch(() => null);
+        const d = await window._crmSummary;
+        if (!d) return;
         this.s = d.summary;
         this.districts = d.districtSummary;
         this.monthly = d.monthly;
+        this.loaded = true;
+      } catch (e) { /* non-fatal */ }
+    },
+  };
+}
+
+// My CRM Reminders — the signed-in user's pending follow-ups, meetings and demos, by priority.
+function myRemindersWidget() {
+  return {
+    loaded: false, items: [], c: {}, filter: '', prio: '',
+    buckets: [
+      { k: 'overdue', l: 'Overdue',   c: '#dc2626', bg: '#fef2f2' },
+      { k: 'today',   l: 'Today',     c: '#ea580c', bg: '#fff7ed' },
+      { k: 'week',    l: 'This week', c: '#2563eb', bg: '#eff6ff' },
+      { k: 'later',   l: 'Later',     c: '#6b7280', bg: '#f3f4f6' },
+    ],
+    prios: [{ k: 'High', c: '#dc2626' }, { k: 'Medium', c: '#f59e0b' }, { k: 'Low', c: '#9ca3af' }],
+    get shown() { return this.items.filter(i => (!this.filter || i.bucket === this.filter) && (!this.prio || i.priority === this.prio)); },
+    prioColor(p) { return (this.prios.find(x => x.k === p) ?? this.prios[1]).c; },
+    icon(it) { return { call: '📞', whatsapp: '💬', meeting: '🤝', demo: '🎬', visit: '📍', email: '✉️' }[it.type] ?? '📌'; },
+    kindLabel(it) { return { call: 'Call', whatsapp: 'WhatsApp', meeting: 'Meeting', demo: 'Demonstration', visit: 'Site visit', email: 'Email' }[it.type] ?? 'Follow-up'; },
+    linkFor(it) { return '{{ url('/crm/leads') }}/' + it.lead_id; },
+    when(it) {
+      if (!it.due) return 'No due date';
+      const d = new Date(it.due + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
+      const days = Math.round((d - t) / 864e5);
+      const label = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday'
+        : days < 0 ? Math.abs(days) + ' days late' : days < 7 ? d.toLocaleDateString('en-GB', { weekday: 'short' })
+        : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      return label + (it.time && days >= 0 && days < 7 ? ' · ' + it.time : '');
+    },
+    async init() {
+      const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
+      const can = u.is_super_admin || (u.roles ?? []).includes('super_admin') || (u.permissions ?? []).includes('crm.view');
+      if (!can) return;
+      try {
+        const r = await fetch(API + '/dashboard/my-reminders', { headers: authHeaders() });  // plain fetch: a 403 here must stay silent
+        if (!r.ok) return;
+        const d = await r.json();
+        this.items = d.items;
+        this.c = d.counts;
         this.loaded = true;
       } catch (e) { /* non-fatal */ }
     },
