@@ -77,6 +77,8 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => 'sometimes|string|max:255',
+            'email' => 'sometimes|email|max:255|unique:users,email,' . $user->id,
+            'employee_id' => 'nullable|string|max:191|unique:users,employee_id,' . $user->id,
             'phone' => 'nullable|string|max:20',
             'designation' => 'nullable|string',
             'department' => 'nullable|string',

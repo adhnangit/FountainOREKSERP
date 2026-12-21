@@ -85,8 +85,8 @@
                     </div>
                     <div>
                         <label class="label">Email <span class="text-red-500">*</span></label>
-                        <input type="email" x-model="form.email" class="input" placeholder="user@company.com"
-                               :disabled="!!editingUser" :class="editingUser ? 'bg-gray-50 text-gray-400' : ''" />
+                        <input type="email" x-model="form.email" class="input" placeholder="user@company.com" />
+                        <p x-show="editingUser && form.email.trim().toLowerCase() !== (editingUser.email ?? '').toLowerCase()" class="mt-1 text-xs text-amber-600">This is the login email — let the user know they now sign in with the new one.</p>
                     </div>
                     <div x-show="!editingUser">
                         <label class="label">Password <span class="text-red-500">*</span></label>
@@ -106,8 +106,7 @@
                     </div>
                     <div>
                         <label class="label">Employee ID</label>
-                        <input type="text" x-model="form.employee_id" class="input" placeholder="EMP-001"
-                               :disabled="!!editingUser" :class="editingUser ? 'bg-gray-50 text-gray-400' : ''" />
+                        <input type="text" x-model="form.employee_id" class="input" placeholder="EMP-001" />
                     </div>
                     <div>
                         <label class="label">Role <span class="text-red-500">*</span></label>
@@ -274,6 +273,8 @@ function usersPage() {
             try {
                 const payload = {
                     name:              this.form.name,
+                    email:             this.form.email.trim(),
+                    employee_id:       this.form.employee_id?.trim() || null,
                     phone:             this.form.phone || null,
                     designation:       this.form.designation || null,
                     department:        this.form.department || null,
@@ -298,9 +299,7 @@ function usersPage() {
                         toast(d.message ?? 'Failed to update user', 'error'); return;
                     }
                 } else {
-                    payload.email       = this.form.email;
                     payload.password    = this.form.password;
-                    payload.employee_id = this.form.employee_id || null;
                     r = await apiFetch('/users', {
                         method: 'POST',
                         body: JSON.stringify(payload),
