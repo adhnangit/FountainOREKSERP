@@ -547,6 +547,14 @@ function leadShowPage() {
     async setStage(stage, lost_reason = null) {
       if (stage === this.lead.stage) return;
       if (stage === 'lost' && !lost_reason) { this.lostReason = ''; this.lostOpen = true; return; }
+      // Moving back past steps that are already done leaves the checklist and the stage disagreeing — ask first.
+      const l = this.lead, order = CRM.STAGE_KEYS;
+      const done = l.demo_done_at || l.demo_at ? ['demonstration', 'Demonstration']
+        : l.meeting_at ? ['meeting_scheduled', 'Meeting']
+        : l.quotation_sent_at ? ['quotation_sent', 'Quotation']
+        : l.brochure_sent_at ? ['brochure_sent', 'Brochure'] : null;
+      if (done && !['won', 'lost'].includes(stage) && order.indexOf(stage) < order.indexOf(done[0])
+          && !confirm(`The "${done[1]}" step is already done for this lead.\n\nMove it back to "${CRM.stage(stage).label}" anyway?`)) return;
       try {
         await apiFetch('/crm/leads/' + id + '/stage', { method: 'PATCH', body: JSON.stringify({ stage, lost_reason }) });
         toast(stage === 'won' ? '🎉 Congratulations — deal won!' : 'Stage: ' + CRM.stage(stage).label);

@@ -370,7 +370,7 @@ class CrmLeadController extends Controller
         $lead->lost_reason = $data['stage'] === 'lost' ? $data['lost_reason'] : null;
         $lead->save();
 
-        $note = 'Stage: ' . self::STAGE_LABELS[$from] . ' → ' . self::STAGE_LABELS[$data['stage']];
+        $note = 'Stage changed: ' . self::STAGE_LABELS[$from] . ' → ' . self::STAGE_LABELS[$data['stage']];
         if ($data['stage'] === 'lost') {
             $note .= " ({$data['lost_reason']})";
         }
@@ -487,7 +487,7 @@ class CrmLeadController extends Controller
             }
 
             if ($retreatFrom && ($to = $lead->retreatFrom($retreatFrom))) {
-                $this->log($lead, 'stage', 'Stage: ' . self::STAGE_LABELS[$stageBefore] . ' → ' . self::STAGE_LABELS[$to], $uid);
+                $this->log($lead, 'stage', 'Stage moved back (step undone): ' . self::STAGE_LABELS[$stageBefore] . ' → ' . self::STAGE_LABELS[$to], $uid);
             }
 
             $lead->save();
