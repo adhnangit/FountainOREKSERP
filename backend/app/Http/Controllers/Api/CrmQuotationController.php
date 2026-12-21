@@ -213,6 +213,21 @@ class CrmQuotationController extends Controller
 
     // ── Templates ──────────────────────────────────────────────────────────
 
+    /**
+     * Active products for the quotation item picker: name, price and machine
+     * specifications only (no cost or stock), so CRM users need no inventory access.
+     */
+    public function products(): JsonResponse
+    {
+        return response()->json(
+            \App\Models\Product::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->limit(2000)
+                ->get(['id', 'name', 'code', 'sku', 'unit', 'selling_price', 'specifications'])
+        );
+    }
+
     public function templates(Request $request): JsonResponse
     {
         return response()->json(

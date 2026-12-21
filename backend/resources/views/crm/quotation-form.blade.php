@@ -10,6 +10,11 @@
   .qb-img { width:76px; height:64px; border-radius:10px; border:1.5px dashed var(--c-line); display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; color:var(--c-ink3); background:var(--c-soft); position:relative; }
   .qb-img img { width:100%; height:100%; object-fit:cover; }
   .qb-img:hover { border-color:#818cf8; }
+  .qb-pick { position:absolute; z-index:30; left:0; right:0; top:calc(100% + 4px); max-height:290px; overflow-y:auto; background:var(--c-card); border:1px solid var(--c-line); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:4px; }
+  .qb-pick-row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:8px 10px; border-radius:8px; font-size:13px; }
+  .qb-pick-row.on { background:var(--c-pri-soft); }
+  .qb-linked { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 7px; border-radius:999px; background:#dcfce7; color:#15803d; pointer-events:none; }
+  .cin.font-semibold:has(~ .qb-linked) { padding-right:74px; }
   .qb-img .x { position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:6px; background:rgba(15,23,42,.7); color:#fff; font-size:11px; display:none; align-items:center; justify-content:center; }
   .qb-img:hover .x { display:flex; }
   .tpl { border:1.5px solid var(--c-line); border-radius:14px; overflow:hidden; cursor:pointer; transition:all .15s; background:var(--c-card); text-align:left; }
@@ -121,11 +126,31 @@
               </label>
               <div class="space-y-2 min-w-0">
                 <div class="flex gap-2">
-                  <input class="cin font-semibold" x-model="it.description" placeholder="Item / machine description">
+                  {{-- Pick a product: fills the name, price and its machine specifications --}}
+                  <div class="relative flex-1 min-w-0" @click.outside="it._open = false">
+                    <input class="cin font-semibold" x-model="it.description" placeholder="Search products, or type an item…" autocomplete="off"
+                           @focus="it._open = true; it._hi = 0" @input="it._open = true; it._hi = 0; it.product_id = null"
+                           @keydown.down.prevent="it._open = true; it._hi = Math.min((it._hi ?? 0) + 1, productMatches(it).length - 1)"
+                           @keydown.up.prevent="it._hi = Math.max((it._hi ?? 0) - 1, 0)"
+                           @keydown.enter.prevent="it._open && productMatches(it)[it._hi ?? 0] && pickProduct(it, productMatches(it)[it._hi ?? 0])"
+                           @keydown.escape="it._open = false" @keydown.tab="it._open = false">
+                    <template x-if="it.product_id"><span class="qb-linked" title="Filled from the product list">Product</span></template>
+                    <div x-show="it._open && productMatches(it).length" x-cloak class="qb-pick">
+                      <template x-for="(p, pi) in productMatches(it)" :key="p.id">
+                        <button type="button" class="qb-pick-row" :class="pi === (it._hi ?? 0) && 'on'" @mouseenter="it._hi = pi" @mousedown.prevent="pickProduct(it, p)">
+                          <div class="min-w-0 flex-1">
+                            <div class="font-bold truncate" x-text="p.name"></div>
+                            <div class="text-[11px] cmuted truncate" x-text="[p.sku || p.code, (p.specifications ?? []).length ? (p.specifications.length + ' specifications') : 'no specifications'].filter(Boolean).join(' · ')"></div>
+                          </div>
+                          <div class="font-extrabold tabular-nums text-[12.5px] whitespace-nowrap" x-text="CRM.money(p.selling_price)"></div>
+                        </button>
+                      </template>
+                    </div>
+                  </div>
                   <button class="cbtn icon ghost cmuted" @click="move(i, -1)" :disabled="i === 0" title="Move up">↑</button>
                   <button class="cbtn icon ghost" style="color:#dc2626" @click="form.items.splice(i, 1)" title="Remove">✕</button>
                 </div>
-                <textarea class="cin" rows="2" x-model="it.specs" placeholder="Specifications (one per line)"></textarea>
+                <textarea class="cin" :rows="Math.min(16, Math.max(2, String(it.specs || '').split('\n').length))" x-model="it.specs" placeholder="Specifications (one per line) — picked products fill this in"></textarea>
                 <div class="grid grid-cols-3 gap-2 items-center">
                   <div><label class="clbl">Qty</label><input type="number" min="0.01" step="0.01" class="cin" x-model.number="it.qty"></div>
                   <div><label class="clbl">Unit price</label><input type="number" min="0" step="0.01" class="cin" x-model.number="it.unit_price"></div>
@@ -229,13 +254,14 @@ function quotationBuilder() {
   let k = 0;
   return {
     meta: null, id: editId, lead: null, templates: [], saved: null, saving: false, error: '', touched: false,
-    leadQ: '', leadResults: [],
+    leadQ: '', leadResults: [], products: [],
     form: { lead_id: null, template_id: null, quotation_date: CRM.isoDate(new Date()), valid_until: '', title: '', cover_image: null, cover_image_url: null,
             intro_text: '', terms_text: '', footer_text: '', discount: 0, items: [] },
 
     async init() {
       this.meta = await CRM.loadMeta();
       this.templates = await apiFetch('/crm/quotation-templates').then(r => r.json());
+      apiFetch('/crm/products').then(r => r.json()).then(p => this.products = p).catch(() => {});   // the item picker; typing an item still works without it
       if (this.id) {
         const q = await apiFetch('/crm/quotations/' + this.id).then(r => r.json());
         this.saved = q; this.lead = q.lead;
@@ -276,6 +302,25 @@ function quotationBuilder() {
       this.touched = true;
     },
     blankStart() { this.form.template_id = null; this.touched = true; if (!this.form.title) this.form.title = 'Quotation'; },
+    /** Products whose name / SKU / code contain every word typed; all of them while the box is empty. */
+    productMatches(it) {
+      const words = String(it.description ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      if (it.product_id) return [];
+      return this.products.filter(p => {
+        const hay = [p.name, p.sku, p.code].filter(Boolean).join(' ').toLowerCase();
+        return words.every(w => hay.includes(w));
+      }).slice(0, 30);
+    },
+    /** Fill the item from the product: name, sale price and its specifications as "Label : value" lines. */
+    pickProduct(it, p) {
+      const specs = (p.specifications ?? []).map(s => s.label + ' : ' + String(s.value).replace(/\s*\n\s*/g, ', ')).join('\n');
+      if (it.specs?.trim() && specs && it.specs.trim() !== specs && !confirm('This item already has specifications. Replace them with the product\'s?')) {
+        Object.assign(it, { description: p.name, unit_price: Number(p.selling_price) || 0, product_id: p.id, _open: false });
+        return;
+      }
+      Object.assign(it, { description: p.name, specs: specs || it.specs, unit_price: Number(p.selling_price) || 0, product_id: p.id, _open: false });
+      this.touched = true;
+    },
     addItem() { this.form.items.push({ description: '', specs: '', image: null, image_url: null, qty: 1, unit_price: 0, _k: ++k }); },
     move(i, d) { const a = this.form.items; [a[i + d], a[i]] = [a[i], a[i + d]]; },
     line(it) { return Math.round((Number(it.qty) || 0) * (Number(it.unit_price) || 0) * 100) / 100; },
