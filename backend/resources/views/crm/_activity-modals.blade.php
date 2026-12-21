@@ -62,7 +62,7 @@
               <label class="clbl">Assigned to</label>
               <select class="cin" x-model="sf.data.assigned_to">
                 <option value="">Lead owner</option>
-                <template x-for="u in meta?.users ?? []" :key="u.id"><option :value="u.id" x-text="u.name" :selected="String(u.id) === String(sf.data.assigned_to)"></option></template>
+                <template x-for="u in (meta?.users ?? []).filter(u => u.in_team || String(u.id) === String(sf.data.assigned_to))" :key="u.id"><option :value="u.id" x-text="u.name" :selected="String(u.id) === String(sf.data.assigned_to)"></option></template>
               </select>
               <div class="chint">🔔 They'll get a dashboard notification on the day.</div>
             </div>

@@ -56,6 +56,7 @@ class CrmLeadController extends Controller
             'business_types' => $lookups->where('type', 'business_type')->values(),
             'lead_sources' => $lookups->where('type', 'lead_source')->values(),
             'users' => self::usersWithColors(),
+            'staff' => $request->user()->can('crm.settings.manage') ? self::staffWithColors() : [],
             'districts' => District::where('is_active', true)->orderBy('name')->with(['cities' => fn ($q) => $q->orderBy('name')])->get()
                 ->map(fn ($d) => ['name' => $d->name, 'cities' => $d->cities->pluck('name')]),
             'brochures' => CrmBrochure::where('is_active', true)->orderBy('name')->get(),
@@ -80,21 +81,55 @@ class CrmLeadController extends Controller
     public const REP_PALETTE = ['#2563eb', '#ea580c', '#059669', '#c026d3', '#d97706', '#0891b2', '#7c3aed', '#dc2626', '#65a30d', '#db2777', '#0f766e', '#4338ca'];
 
     /**
-     * Active users with their CRM colour: an admin-chosen one if set, otherwise
-     * a palette default by user-id order — so a rep keeps the same colour when
-     * new users are added later.
+     * Who is on the sales team: the list chosen in CRM → Settings → Sales Team, or —
+     * until that is saved — every active user whose role can manage leads.
+     */
+    public static function salesTeamIds(): \Illuminate\Support\Collection
+    {
+        $saved = SystemSetting::get('crm_sales_team');
+        if ($saved !== null) {
+            return collect(json_decode($saved, true) ?: [])->map(fn ($id) => (int) $id)->values();
+        }
+
+        return User::where('is_active', true)->permission('crm.manage')->pluck('id');
+    }
+
+    /**
+     * The sales people the CRM shows — the team, plus anyone who still owns leads
+     * (so those leads keep a name, colour and filter). in_team marks who can be
+     * given new leads.
      */
     public static function usersWithColors()
     {
-        $custom = json_decode((string) SystemSetting::get('crm_rep_colors', null, '{}'), true) ?: [];
-        $order = User::orderBy('id')->pluck('id')->flip();
+        $team = self::salesTeamIds();
+        $owners = CrmLead::whereNotNull('assigned_to')->distinct()->pluck('assigned_to');
 
-        return User::where('is_active', true)->orderBy('name')->get(['id', 'name'])
-            ->map(fn ($u) => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'color' => $custom[$u->id] ?? self::REP_PALETTE[($order[$u->id] ?? 0) % count(self::REP_PALETTE)],
-            ])->values();
+        $users = User::where(fn ($q) => $q->where('is_active', true)->whereIn('id', $team))
+            ->orWhereIn('id', $owners)
+            ->orderBy('name')->get(['id', 'name']);
+
+        return self::colored($users, $team);
+    }
+
+    /** Every active user, for choosing the sales team in settings. */
+    public static function staffWithColors()
+    {
+        return self::colored(User::where('is_active', true)->orderBy('name')->get(['id', 'name']), self::salesTeamIds());
+    }
+
+    private static function colored($users, \Illuminate\Support\Collection $team)
+    {
+        // Custom colour from settings, else a palette default by user-id order —
+        // so a rep keeps the same colour when new users are added later.
+        $custom = json_decode((string) SystemSetting::get('crm_rep_colors', null, '{}'), true) ?: [];
+        $order = User::withTrashed()->orderBy('id')->pluck('id')->flip();
+
+        return $users->map(fn ($u) => [
+            'id' => $u->id,
+            'name' => $u->name,
+            'color' => $custom[$u->id] ?? self::REP_PALETTE[($order[$u->id] ?? 0) % count(self::REP_PALETTE)],
+            'in_team' => $team->contains($u->id),
+        ])->values();
     }
 
     public function index(Request $request): JsonResponse

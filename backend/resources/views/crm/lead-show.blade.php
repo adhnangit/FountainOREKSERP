@@ -351,7 +351,7 @@
               <select class="cin" :value="lead.assigned_to ?? ''" @change="reassign($event.target.value)" :disabled="!can.manage"
                       :style="lead.assigned_to ? 'border-left:4px solid ' + CRM.repColor(lead.assigned_to) : ''">
                 <option value="">Unassigned</option>
-                <template x-for="u in meta?.users ?? []" :key="u.id"><option :value="u.id" x-text="u.name" :selected="u.id === lead.assigned_to"></option></template>
+                <template x-for="u in (meta?.users ?? []).filter(u => u.in_team || u.id === lead.assigned_to)" :key="u.id"><option :value="u.id" x-text="u.name" :selected="u.id === lead.assigned_to"></option></template>
               </select>
             </div>
             <dl class="kv">

@@ -208,16 +208,23 @@
       <template x-if="tab === 'colors'">
         <div class="crm-card">
           <div class="crm-card-hd">
-            <div><div class="crm-card-title">Sales Team Colours</div><div class="crm-card-sub">Each sales person gets their own colour across leads, the board, the calendar and the dashboard</div></div>
-            <div class="flex gap-2"><button class="cbtn" @click="autoColors()">Auto-assign</button><button class="cbtn pri" @click="saveColors()" :disabled="saving">Save</button></div>
+            <div><div class="crm-card-title">Sales Team</div><div class="crm-card-sub">Tick who is a sales person — only they can be assigned leads and appear in the sales-team filters. Each gets their own colour across leads, the board, the calendar and the dashboard.</div></div>
+            <div class="flex gap-2"><button class="cbtn" @click="autoColors()">Auto-assign colours</button><button class="cbtn pri" @click="saveColors()" :disabled="saving">Save</button></div>
           </div>
+          <div class="px-5 pt-4 text-[12.5px] cmuted" x-text="members.length + ' of ' + (meta?.staff ?? []).length + ' users in the sales team'"></div>
           <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-2">
-            <template x-for="u in meta?.users ?? []" :key="u.id">
-              <div class="lk-row">
-                <div class="cavatar" :style="'background:' + colors[u.id]" x-text="CRM.initials(u.name)"></div>
-                <span class="flex-1 font-semibold text-[13.5px]" x-text="u.name"></span>
-                <span class="text-[11px] font-bold" style="color:#dc2626" x-show="dupColor(u.id)">Same as another</span>
-                <input type="color" x-model="colors[u.id]">
+            <template x-for="u in meta?.staff ?? []" :key="u.id">
+              <div class="lk-row" :style="isMember(u.id) ? {} : { opacity: .55 }">
+                <input type="checkbox" class="w-4 h-4 accent-indigo-600" :checked="isMember(u.id)" @change="toggleMember(u.id)">
+                <div class="cavatar" :style="{ background: isMember(u.id) ? colors[u.id] : '#cbd5e1' }" x-text="CRM.initials(u.name)"></div>
+                <span class="flex-1 font-semibold text-[13.5px] cursor-pointer select-none" x-text="u.name" @click="toggleMember(u.id)"></span>
+                <template x-if="isMember(u.id)">
+                  <span class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold" style="color:#dc2626" x-show="dupColor(u.id)">Same as another</span>
+                    <input type="color" x-model="colors[u.id]">
+                  </span>
+                </template>
+                <span class="text-[11px] cmuted" x-show="!isMember(u.id)">Not a sales person</span>
               </div>
             </template>
           </div>
@@ -234,7 +241,7 @@ function crmSettings() {
   const svg = p => `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="${p}"/></svg>`;
   return {
     meta: null, tab: (location.hash || '#lead_source').slice(1), saving: false, error: '',
-    lookups: [], templates: [], brochures: [], wa: {}, colors: {}, tpl: null,
+    lookups: [], templates: [], brochures: [], wa: {}, colors: {}, members: [], tpl: null,
     newLookup: { name: '', color: '#6366f1' }, newBro: { name: '', machine_type: '' },
     tabs: [
       ['lead_source', 'Lead Sources', svg('M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z')],
@@ -242,7 +249,7 @@ function crmSettings() {
       ['templates', 'Quotation Templates', svg('M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z')],
       ['brochures', 'Brochures', svg('M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253')],
       ['whatsapp', 'WhatsApp Messages', svg('M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z')],
-      ['colors', 'Sales Team Colours', svg('M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01')],
+      ['colors', 'Sales Team', svg('M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01')],
     ],
     waFields: [
       ['crm_wa_brochure', 'Brochure message', ['name', 'company', 'sales_person', 'link']],
@@ -252,7 +259,8 @@ function crmSettings() {
     async init() {
       this.meta = await CRM.loadMeta(true);
       this.wa = { ...this.meta.whatsapp };
-      (this.meta.users ?? []).forEach(u => this.colors[u.id] = u.color);
+      (this.meta.staff ?? []).forEach(u => this.colors[u.id] = u.color);
+      this.members = (this.meta.staff ?? []).filter(u => u.in_team).map(u => u.id);
       await Promise.all([this.loadLookups(), this.loadTemplates(), this.loadBrochures()]);
     },
     go(t) { this.tab = t; this.tpl = null; history.replaceState(null, '', '#' + t); },
@@ -330,12 +338,21 @@ function crmSettings() {
       catch (e) { toast(e.message, 'error'); } finally { this.saving = false; }
     },
 
-    autoColors() { (this.meta.users ?? []).forEach((u, i) => this.colors[u.id] = CRM.REP_PALETTE[i % CRM.REP_PALETTE.length]); },
-    dupColor(id) { return Object.entries(this.colors).some(([k, c]) => k != id && c?.toLowerCase() === this.colors[id]?.toLowerCase()); },
+    isMember(id) { return this.members.includes(id); },
+    toggleMember(id) { this.members = this.isMember(id) ? this.members.filter(m => m !== id) : [...this.members, id]; },
+    autoColors() {
+      (this.meta.staff ?? []).filter(u => this.isMember(u.id))
+        .forEach((u, i) => this.colors[u.id] = CRM.REP_PALETTE[i % CRM.REP_PALETTE.length]);
+    },
+    // Only sales people's colours need to differ from each other.
+    dupColor(id) { return this.members.some(m => m != id && this.colors[m]?.toLowerCase() === this.colors[id]?.toLowerCase()); },
     async saveColors() {
       this.saving = true;
-      try { await apiFetch('/crm/settings/rep-colors', { method: 'PUT', body: JSON.stringify({ colors: this.colors }) }); toast('Team colours saved'); CRM.loadMeta(true); }
-      catch (e) { toast(e.message, 'error'); } finally { this.saving = false; }
+      try {
+        await apiFetch('/crm/settings/rep-colors', { method: 'PUT', body: JSON.stringify({ colors: this.colors, members: this.members }) });
+        toast('Sales team saved');
+        this.meta = await CRM.loadMeta(true);
+      } catch (e) { toast(e.message, 'error'); } finally { this.saving = false; }
     },
   };
 }

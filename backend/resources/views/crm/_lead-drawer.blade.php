@@ -137,7 +137,7 @@
           <label class="clbl">Assigned Sales Person</label>
           <select class="cin" x-model="lf.data.assigned_to" :disabled="!meta?.can?.view_all && !lf.id">
             <option value="">Unassigned</option>
-            <template x-for="u in meta?.users ?? []" :key="u.id"><option :value="u.id" x-text="u.name" :selected="String(u.id) === String(lf.data.assigned_to)"></option></template>
+            <template x-for="u in (meta?.users ?? []).filter(u => u.in_team || String(u.id) === String(lf.data.assigned_to))" :key="u.id"><option :value="u.id" x-text="u.name" :selected="String(u.id) === String(lf.data.assigned_to)"></option></template>
           </select>
           <div class="chint" x-show="!meta?.can?.view_all && !lf.id">New leads you create are assigned to you.</div>
         </div>

@@ -110,11 +110,18 @@ class CrmSettingsController extends Controller
         $data = $request->validate([
             'colors' => 'required|array',
             'colors.*' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'members' => 'sometimes|array',              // the sales team: user ids
+            'members.*' => 'integer|exists:users,id',
         ]);
         $clean = collect($data['colors'])->filter(fn ($c, $id) => ctype_digit((string) $id))->all();
         SystemSetting::set('crm_rep_colors', json_encode($clean), null, 'crm');
 
-        return response()->json(['message' => 'Team colours saved.']);
+        if (array_key_exists('members', $data)) {
+            $ids = collect($data['members'])->map(fn ($id) => (int) $id)->unique()->values();
+            SystemSetting::set('crm_sales_team', json_encode($ids), null, 'crm');
+        }
+
+        return response()->json(['message' => 'Sales team saved.']);
     }
 
     // ── WhatsApp message templates ─────────────────────────────────────────
