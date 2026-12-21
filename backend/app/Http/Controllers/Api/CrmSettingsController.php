@@ -132,7 +132,12 @@ class CrmSettingsController extends Controller
             'crm_wa_brochure' => 'required|string|max:2000',
             'crm_wa_quotation' => 'required|string|max:2000',
             'crm_wa_followup' => 'required|string|max:2000',
+            // Customer link address — the site that forwards /q/ and /b/ links here.
+            'crm_public_link_base' => ['nullable', 'string', 'max:255', 'regex:#^https?://[^\s/?\#]+/?$#i'],
+        ], [
+            'crm_public_link_base.regex' => 'Enter just the website address, e.g. https://oreksglobal.com — no path after it.',
         ]);
+        $data['crm_public_link_base'] = rtrim((string) ($data['crm_public_link_base'] ?? ''), '/');
         foreach ($data as $key => $value) {
             SystemSetting::set($key, $value, null, 'crm');
         }
