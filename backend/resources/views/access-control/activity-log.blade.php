@@ -4,8 +4,16 @@
 @section('page-desc', 'Track all system actions and user activity')
 
 @section('content')
-<div x-data="activityLogPage()" x-init="init()">
+<div x-data="activityLogPage()">
 
+    <!-- No access -->
+    <div x-show="denied" x-cloak class="max-w-md mx-auto mt-16 card p-8 text-center">
+        <div class="text-3xl mb-2">🔒</div>
+        <h3 class="text-base font-bold text-gray-800 dark:text-gray-100">No access to the Activity Log</h3>
+        <p class="text-sm text-gray-500 mt-1">Your role doesn't include the activity log. Ask an administrator if you need it.</p>
+    </div>
+
+    <div x-show="!denied">
     <!-- Filters -->
     <div class="card p-4 mb-6">
         <div class="flex flex-col sm:flex-row sm:items-end gap-3">
@@ -92,6 +100,7 @@
             </div>
         </div>
     </div>
+    </div>
 </div>
 @endsection
 
@@ -101,6 +110,7 @@ function activityLogPage() {
     return {
         items: [],
         loading: true,
+        denied: false,
         dateFrom: toLocalISO(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
         dateTo:   toLocalISO(new Date()),
         userSearch: '',
@@ -114,7 +124,10 @@ function activityLogPage() {
             if (this.actionFilter) list = list.filter(l => (l.event ?? l.action ?? '') === this.actionFilter);
             return list;
         },
-        async init() { await this.load(); },
+        async init() {
+            if (!userCan('activity_log.view')) { this.denied = true; this.loading = false; return; }
+            await this.load();
+        },
         async load() {
             this.loading = true;
             try {

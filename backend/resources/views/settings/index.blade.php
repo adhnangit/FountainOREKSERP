@@ -491,10 +491,7 @@ function settingsPage() {
         },
         async load() {
             // Without settings access the API refuses; say so instead of showing an empty form and errors
-            const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
-            if (!u.is_super_admin && !(u.roles ?? []).includes('super_admin') && !(u.permissions ?? []).includes('settings.view')) {
-                this.denied = true; this.loading = false; return;
-            }
+            if (!userCan('settings.view')) { this.denied = true; this.loading = false; return; }
             this.loading = true;
             try {
                 const data = await apiFetch('/settings').then(r => r.json());

@@ -928,7 +928,7 @@ elseif (request()->is('access-control*') || request()->is('settings/branches*') 
                 </div>
                 Settings
               </a>
-              <a href="{{ url('/access-control/activity-log') }}"
+              <a href="{{ url('/access-control/activity-log') }}" x-show="hasPerm('activity_log.view')"
                  class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                  @click="profileOpen = false">
                 <div class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
@@ -1033,7 +1033,19 @@ window.addEventListener('unhandledrejection', (event) => {
     toast(err.message || 'Something went wrong. Please try again.', 'error');
   }
 });
+// Whether the signed-in user holds a permission (super admins hold all); same rule as the menu's hasPerm
+function userCan(perm) {
+  const u = JSON.parse(localStorage.getItem('medri_user') || 'null');
+  if (!u) return true;
+  if (u.is_super_admin || (u.roles ?? []).includes('super_admin')) return true;
+  return (u.permissions ?? []).includes(perm);
+}
+const _recentToasts = {};
 function toast(msg, type = 'success') {
+  // The same message raised twice in quick succession shows once
+  const key = type + '|' + msg, now = Date.now();
+  if (_recentToasts[key] && now - _recentToasts[key] < 1500) return;
+  _recentToasts[key] = now;
   const c = { success:'#22A845', error:'#E31E24', warning:'#f59e0b', info:'#1B3EB6' };
   const el = document.createElement('div');
   el.style.cssText = `pointer-events:auto;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;color:#fff;font-size:13.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,0.2);background:${c[type]||c.info};max-width:340px;`;
