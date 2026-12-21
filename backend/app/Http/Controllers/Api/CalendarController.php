@@ -131,8 +131,9 @@ class CalendarController extends Controller
 
     /**
      * A multi-day task runs from the start date to end_date (max 62 days), with an
-     * optional step per day. It can't also repeat; an end date on or before the
-     * start makes it a normal one-day event. Steps outside the span, or empty, are dropped.
+     * entry per working day (date + step, the step may be blank): the days can have
+     * gaps. It can't also repeat; an end date on or before the start makes it a
+     * normal one-day event. Entries outside the span are dropped.
      */
     private function cleanSpan(array $data, ?CalendarEvent $event = null): array
     {
@@ -155,7 +156,7 @@ class CalendarController extends Controller
         $data['end_date'] = $end;
         $data['steps'] = collect($steps)
             ->map(fn ($s) => ['date' => substr((string) ($s['date'] ?? ''), 0, 10), 'title' => trim((string) ($s['title'] ?? ''))])
-            ->filter(fn ($s) => $s['title'] !== '' && $s['date'] >= $start && $s['date'] <= $end)
+            ->filter(fn ($s) => $s['date'] >= $start && $s['date'] <= $end)
             ->unique('date')->sortBy('date')->values()->all() ?: null;
         return $data;
     }

@@ -228,7 +228,7 @@
                     {{-- Pills (max 3) --}}
                     <template x-for="(ev, idx) in cell.events.slice(0, 3)" :key="ev.id + '-' + (ev.occurrence_date ?? idx)">
                         <div class="cal-pill"
-                             :class="{ 'is-done': evCompleted(ev), 'is-overdue': evOverdue(ev), 'is-span': ev.span, 'cont-left': ev.span && !ev.span.first, 'cont-right': ev.span && !ev.span.last }"
+                             :class="{ 'is-done': evCompleted(ev), 'is-overdue': evOverdue(ev), 'is-span': ev.span, 'cont-left': ev.span && ev.span.joinPrev, 'cont-right': ev.span && ev.span.joinNext }"
                              :title="ev.span ? ev.title + ' — day ' + ev.span.day + ' of ' + ev.span.total + (ev.span.step ? ': ' + ev.span.step : '') : ev.title"
                              :style="'background:'+typeColor(ev.type).bg+';color:'+typeColor(ev.type).text+';border:1px solid '+typeColor(ev.type).border"
                              @click.stop="openDay(cell)">
@@ -240,10 +240,13 @@
                             </template>
                             {{-- A multi-day task names itself on its first day and at the start of each week; other days show that day's step --}}
                             <span class="truncate min-w-0 flex-1">
-                                <span x-show="!ev.span || ev.span.first || ev.span.weekStart" x-text="ev.title"></span><span x-show="ev.span?.step" class="cal-pill-step" x-text="(ev.span && (ev.span.first || ev.span.weekStart) ? ' · ' : '') + (ev.span?.step ?? '')"></span>
+                                <span x-show="!ev.span || !ev.span.joinPrev || ev.span.weekStart" x-text="ev.title"></span><span x-show="ev.span?.step" class="cal-pill-step" x-text="(ev.span && (!ev.span.joinPrev || ev.span.weekStart) ? ' · ' : '') + (ev.span?.step ?? '')"></span>
                             </span>
                             <template x-if="ev.recurrence && ev.recurrence !== 'none'">
                                 <span class="cal-pill-icon flex-shrink-0 ml-auto" style="opacity:.7" title="Recurring">↻</span>
+                            </template>
+                            <template x-if="ev.span && (!ev.span.joinPrev || ev.span.weekStart)">
+                                <span class="cal-pill-icon flex-shrink-0 ml-auto opacity-60 text-[9px]" x-text="ev.span.day + '/' + ev.span.total"></span>
                             </template>
                             <template x-if="!ev.all_day && fmtTime(ev.start_at) && (!ev.span || ev.span.first)">
                                 <span class="cal-pill-icon flex-shrink-0 ml-auto opacity-60 text-[9px]"
@@ -425,8 +428,8 @@
                             <template x-if="ev.span">
                                 <div class="pt-1 space-y-1">
                                     <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400"
-                                         x-text="'Steps · ' + spanDays(ev).filter(d => dayDone(ev, d)).length + ' of ' + ev.span.total + ' done'"></div>
-                                    <template x-for="(d, di) in spanDays(ev)" :key="d">
+                                         x-text="'Steps · ' + workingDays(ev).filter(d => dayDone(ev, d)).length + ' of ' + ev.span.total + ' done'"></div>
+                                    <template x-for="(d, di) in workingDays(ev)" :key="d">
                                         <div class="flex items-center gap-2" :class="d === ev.occurrence_date ? 'font-bold text-gray-800 dark:text-gray-100' : ''">
                                             <button type="button" @click.stop="toggleComplete({ ...ev, occurrence_date: d })"
                                                     class="w-4 h-4 rounded border flex items-center justify-center text-[9px] flex-shrink-0"
@@ -515,7 +518,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="label"><span x-text="eModal.form.multi_day ? 'First day' : 'Date'"></span> <span class="text-red-500">*</span></label>
-                        <input type="date" x-model="eModal.form.date" class="input" />
+                        <input type="date" x-model="eModal.form.date" @change="eModal.form.multi_day && syncSpanRows()" class="input" />
                     </div>
                     <template x-if="!eModal.form.all_day">
                         <div>
@@ -531,37 +534,53 @@
                     </div>
                 </template>
 
-                {{-- Multi-day task: one task over several days, with a step for each day --}}
+                {{-- Multi-day task: one task over several days (in a row, or on chosen dates), with a step for each day --}}
                 <div class="rounded-xl border border-gray-200 dark:border-gray-600 p-3 space-y-3">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" x-model="eModal.form.multi_day" class="rounded"
-                               @change="if (eModal.form.multi_day) { eModal.form.recurrence = 'none'; eModal.form.recurrence_days = []; if (!eModal.form.end_date || eModal.form.end_date <= eModal.form.date) eModal.form.end_date = addDays(eModal.form.date, 2); }" />
+                               @change="if (eModal.form.multi_day) { eModal.form.recurrence = 'none'; eModal.form.recurrence_days = []; syncSpanRows(); }" />
                         <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Runs over several days</span>
                         <span class="text-xs text-gray-400">one task, with a step for each day</span>
                     </label>
                     <template x-if="eModal.form.multi_day">
                         <div class="space-y-3">
-                            <div>
-                                <label class="label">Last day</label>
-                                <input type="date" x-model="eModal.form.end_date" :min="addDays(eModal.form.date, 1)" class="input" />
-                                <p x-show="eModal.form.end_date && eModal.form.end_date <= eModal.form.date" class="text-xs text-red-500 mt-1">The last day must be after the first day.</p>
-                            </div>
-                            <template x-if="formSpanDays().length > 1">
-                                <div class="space-y-1.5">
-                                    <label class="label">Step for each day <span class="text-gray-400 font-normal text-xs ml-1">(optional)</span></label>
-                                    <template x-for="(d, di) in formSpanDays()" :key="d">
-                                        <div class="flex items-center gap-2">
-                                            <span class="w-28 flex-shrink-0 text-xs font-bold text-gray-500" x-text="'Day ' + (di + 1) + ' · ' + fmtShort(d)"></span>
-                                            <input type="text" x-model="eModal.form.steps[d]" class="input text-sm" maxlength="255"
-                                                   :placeholder="di === 0 ? 'e.g. Design' : (di === formSpanDays().length - 1 ? 'e.g. Publish' : 'e.g. Finalize')" />
-                                        </div>
-                                    </template>
+                            <div class="flex flex-wrap items-end gap-3">
+                                <div>
+                                    <label class="label">How many days?</label>
+                                    <input type="number" min="2" max="31" x-model.number="eModal.form.span_count" @change="syncSpanRows()" class="input" style="width:90px" />
                                 </div>
-                            </template>
+                                <div class="flex-1 min-w-[220px]">
+                                    <label class="label">Which days</label>
+                                    <div class="flex rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden text-xs font-bold">
+                                        <button type="button" class="flex-1 px-3 py-2 transition-colors" @click="eModal.form.span_mode = 'consecutive'; syncSpanRows()"
+                                                :class="eModal.form.span_mode === 'consecutive' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-gray-700 dark:text-gray-300'">One after another</button>
+                                        <button type="button" class="flex-1 px-3 py-2 transition-colors" @click="eModal.form.span_mode = 'pick'; syncSpanRows()"
+                                                :class="eModal.form.span_mode === 'pick' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-500 hover:bg-gray-50 dark:bg-gray-700 dark:text-gray-300'">Choose the dates</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="label">Date and step for each day <span class="text-gray-400 font-normal text-xs ml-1">(step optional)</span></label>
+                                <template x-for="(r, ri) in eModal.form.span_rows" :key="r._k">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-11 flex-shrink-0 text-xs font-bold text-gray-500" x-text="'Day ' + (ri + 1)"></span>
+                                        <template x-if="eModal.form.span_mode === 'pick' && ri > 0">
+                                            <input type="date" x-model="r.date" :min="addDays(eModal.form.span_rows[ri - 1].date, 1)" class="input text-sm flex-shrink-0" style="width:150px" />
+                                        </template>
+                                        <template x-if="eModal.form.span_mode !== 'pick' || ri === 0">
+                                            <span class="flex-shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-300 px-1" style="width:150px"
+                                                  x-text="fmtShort(r.date)" :title="ri === 0 ? 'Day 1 is the date above' : ''"></span>
+                                        </template>
+                                        <input type="text" x-model="r.title" class="input text-sm flex-1 min-w-0" maxlength="255"
+                                               :placeholder="ri === 0 ? 'e.g. Rough cut' : (ri === eModal.form.span_rows.length - 1 ? 'e.g. Final export' : 'e.g. Colour & sound')" />
+                                    </div>
+                                </template>
+                                <p class="text-xs text-gray-400" x-show="eModal.form.span_mode === 'pick'">Day 1 is the date above. The task shows on these days only.</p>
+                                <p class="text-xs text-red-500" x-show="spanRowsError()" x-text="spanRowsError()"></p>
+                            </div>
                         </div>
                     </template>
                 </div>
-
                 {{-- Recurrence pill selector (a multi-day task doesn't repeat) --}}
                 <div x-show="!eModal.form.multi_day">
                     <label class="label">Repeat</label>
@@ -685,7 +704,7 @@ function calendarPage() {
                 title: '', type: 'meeting', date: todayStr, start_time: '', end_time: '',
                 all_day: false, location: '', description: '', is_company_wide: false, assigned_to: '',
                 recurrence: 'none', recurrence_days: [], recurrence_end_date: '', color: '#3b82f6',
-                multi_day: false, end_date: '', steps: {},
+                multi_day: false, span_mode: 'consecutive', span_count: 3, span_rows: [],
                 linked_module: null, linked_id: null,
             },
         },
@@ -812,11 +831,14 @@ function calendarPage() {
                 if (this.isSpan(ev)) {
                     const end = String(ev.end_date).slice(0, 10);
                     if (dateStr < evStartDate || dateStr > end) return null;
-                    const days = this.spanDays(ev);
+                    const days = this.workingDays(ev), idx = days.indexOf(dateStr);
+                    if (idx < 0) return null;
                     return { ...ev, occurrence_date: dateStr, span: {
-                        first: dateStr === evStartDate, last: dateStr === end,
+                        first: idx === 0, last: idx === days.length - 1,
+                        joinPrev: idx > 0 && days[idx - 1] === this.addDays(dateStr, -1),
+                        joinNext: idx < days.length - 1 && days[idx + 1] === this.addDays(dateStr, 1),
                         weekStart: new Date(dateStr + 'T00:00:00').getDay() === 0,
-                        day: days.indexOf(dateStr) + 1, total: days.length, step: this.stepFor(ev, dateStr),
+                        day: idx + 1, total: days.length, step: this.stepFor(ev, dateStr),
                     } };
                 }
                 return evStartDate === dateStr ? { ...ev, occurrence_date: dateStr } : null;
@@ -967,7 +989,7 @@ function calendarPage() {
                     all_day: false, location: '', description: prefill?.description ?? '', is_company_wide: false,
                     assigned_to: prefill?.assigned_to ?? '',
                     recurrence: 'none', recurrence_days: [], recurrence_end_date: '', color: '#3b82f6',
-                    multi_day: false, end_date: '', steps: {},
+                    multi_day: false, span_mode: 'consecutive', span_count: 3, span_rows: [],
                     linked_module: prefill?.linked_module ?? null, linked_id: prefill?.linked_id ?? null,
                 },
             };
@@ -989,8 +1011,7 @@ function calendarPage() {
                     recurrence_days: Array.isArray(ev.recurrence_days) ? [...ev.recurrence_days] : [],
                     recurrence_end_date: ev.recurrence_end_date ? String(ev.recurrence_end_date).slice(0, 10) : '',
                     color: ev.color ?? '#3b82f6',
-                    multi_day: this.isSpan(ev), end_date: this.isSpan(ev) ? String(ev.end_date).slice(0, 10) : '',
-                    steps: Object.fromEntries((ev.steps ?? []).map(s => [s.date, s.title])),
+                    ...this.spanFormFor(ev),
                     linked_module: ev.linked_module ?? null, linked_id: ev.linked_id ?? null,
                 },
             };
@@ -1007,10 +1028,11 @@ function calendarPage() {
             if (!this.eModal.form.title.trim() || !this.eModal.form.date) {
                 toast('Title and date are required', 'error'); return;
             }
-            if (this.eModal.form.multi_day && !(this.eModal.form.end_date > this.eModal.form.date)) {
-                toast('Choose a last day after the first day', 'error'); return;
+            if (this.eModal.form.multi_day) {
+                this.syncSpanRows();
+                const err = this.spanRowsError();
+                if (err) { toast(err, 'error'); return; }
             }
-            if (this.formSpanDays().length > 62) { toast('A multi-day task can run for at most 62 days', 'error'); return; }
             this.eModal.saving = true;
             const f = this.eModal.form;
             const start_at = f.all_day
@@ -1026,8 +1048,9 @@ function calendarPage() {
                 recurrence: f.multi_day ? 'none' : f.recurrence,
                 recurrence_days: !f.multi_day && f.recurrence === 'weekly' ? f.recurrence_days : null,
                 recurrence_end_date: f.multi_day ? null : (f.recurrence_end_date || null),
-                end_date: f.multi_day ? f.end_date : null,
-                steps: f.multi_day ? this.formSpanDays().map(d => ({ date: d, title: (f.steps[d] ?? '').trim() })).filter(s => s.title) : null,
+                // Every day of the task is listed (a step may be blank), so chosen dates with gaps stay exact
+                end_date: f.multi_day ? f.span_rows[f.span_rows.length - 1].date : null,
+                steps: f.multi_day ? f.span_rows.map(r => ({ date: r.date, title: (r.title ?? '').trim() })) : null,
             };
             try {
                 const isEdit = this.eModal.isEdit;
@@ -1075,7 +1098,42 @@ function calendarPage() {
             return out;
         },
         spanDays(ev) { return this.datesBetween((ev.start_at ?? '').slice(0, 10), String(ev.end_date ?? '').slice(0, 10)); },
-        formSpanDays() { const f = this.eModal.form; return f.multi_day ? this.datesBetween(f.date, f.end_date) : []; },
+        /** The days the task is worked on. New tasks list every day in steps; older ones listed only days with a step, meaning every day in the range. */
+        workingDays(ev) {
+            const all = this.spanDays(ev), listed = (ev.steps ?? []).map(s => s.date);
+            return listed.includes(all[0]) ? all.filter(d => listed.includes(d)) : all;
+        },
+        /** Edit form fields for a saved event. */
+        spanFormFor(ev) {
+            if (!this.isSpan(ev)) return { multi_day: false, span_mode: 'consecutive', span_count: 3, span_rows: [] };
+            const days = this.workingDays(ev);
+            return {
+                multi_day: true, span_count: days.length,
+                span_mode: days.length === this.spanDays(ev).length ? 'consecutive' : 'pick',
+                span_rows: days.map(d => ({ date: d, title: this.stepFor(ev, d), _k: Math.random() })),
+            };
+        },
+        /** Keep one row per day: day 1 is the event date; "one after another" fills the rest in. Steps typed so far are kept. */
+        syncSpanRows() {
+            const f = this.eModal.form;
+            const n = Math.max(2, Math.min(31, parseInt(f.span_count) || 2));
+            f.span_count = n;
+            const rows = f.span_rows;
+            while (rows.length < n) rows.push({ date: this.addDays(rows.length ? rows[rows.length - 1].date : f.date, rows.length ? 1 : 0), title: '', _k: Math.random() });
+            if (rows.length > n) rows.splice(n);
+            rows[0].date = f.date;
+            if (f.span_mode !== 'pick') rows.forEach((r, i) => r.date = this.addDays(f.date, i));
+        },
+        spanRowsError() {
+            const rows = this.eModal.form.span_rows;
+            if (!this.eModal.form.multi_day || rows.length < 2) return '';
+            for (let i = 1; i < rows.length; i++) {
+                if (!rows[i].date) return 'Choose a date for day ' + (i + 1) + '.';
+                if (rows[i].date <= rows[i - 1].date) return 'Day ' + (i + 1) + ' must come after day ' + i + '.';
+            }
+            if (this.datesBetween(rows[0].date, rows[rows.length - 1].date).length > 62) return 'From the first to the last day can be at most 62 days.';
+            return '';
+        },
         stepFor(ev, d) { return (ev.steps ?? []).find(s => s.date === d)?.title ?? ''; },
         dayDone(ev, d) { return (ev.completions ?? []).some(c => String(c.occurrence_date).slice(0, 10) === d); },
         addDays(dateStr, n) { const d = new Date((dateStr || todayStr) + 'T00:00:00'); d.setDate(d.getDate() + n); return toLocalISO(d); },
