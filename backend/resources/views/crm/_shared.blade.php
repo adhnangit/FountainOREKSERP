@@ -142,6 +142,12 @@
   .ctip[data-tip]:hover::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; font-size:11.5px; font-weight:600; padding:6px 9px; border-radius:8px; white-space:pre; z-index:20; pointer-events:none; box-shadow:0 6px 20px rgba(0,0,0,.25); }
 
   @media (max-width:640px) { .crm-hero { padding:18px; border-radius:18px; } .cdrawer-bd { padding:16px; } }
+  /* Product picker (quotation items) */
+  .qb-pick { position:absolute; z-index:30; left:0; right:0; top:calc(100% + 4px); max-height:290px; overflow-y:auto; background:var(--c-card); border:1px solid var(--c-line); border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.16); padding:4px; }
+  .qb-pick-row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:8px 10px; border-radius:8px; font-size:13px; }
+  .qb-pick-row.on { background:var(--c-pri-soft); }
+  .qb-linked { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 7px; border-radius:999px; background:#dcfce7; color:#15803d; pointer-events:none; }
+  .cin.font-semibold:has(~ .qb-linked) { padding-right:74px; }
 </style>
 @endpush
 
@@ -441,6 +447,34 @@ function crmActivityMixin() {
     },
     waVars(lead, extra = {}) {
       return { name: lead.customer_name, company: this.meta?.company?.name ?? '', sales_person: lead.assignee?.name ?? this.meta?.me?.name ?? '', ...extra };
+    },
+  };
+}
+/** Quotation items picked from the products list: fills the name, sale price and
+    machine specifications. Pages may define onProductPicked(it). */
+function crmProductPickerMixin() {
+  return {
+    products: [],
+    loadProducts() {
+      apiFetch('/crm/products').then(r => r.json()).then(p => this.products = p).catch(() => {});   // typing an item still works without it
+    },
+    /** Products whose name / SKU / code contain every word typed; all of them while the box is empty. */
+    productMatches(it) {
+      if (it.product_id) return [];
+      const words = String(it.description ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      return this.products.filter(p => {
+        const hay = [p.name, p.sku, p.code].filter(Boolean).join(' ').toLowerCase();
+        return words.every(w => hay.includes(w));
+      }).slice(0, 30);
+    },
+    /** Fill the item from the product; specifications become "Label : value" lines. */
+    pickProduct(it, p) {
+      const specs = (p.specifications ?? []).map(s => s.label + ' : ' + String(s.value).replace(/\s*\n\s*/g, ', ')).join('\n');
+      const keepTyped = it.specs?.trim() && specs && it.specs.trim() !== specs
+        && !confirm('This item already has specifications. Replace them with the product\'s?');
+      Object.assign(it, { description: p.name, unit_price: Number(p.selling_price) || 0, product_id: p.id, _open: false });
+      if (!keepTyped && specs) it.specs = specs;
+      this.onProductPicked?.(it);
     },
   };
 }

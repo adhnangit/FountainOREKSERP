@@ -358,6 +358,7 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::get('/crm/quotations', [CrmQuotationController::class, 'index']);
         Route::get('/crm/quotations/{quotation}', [CrmQuotationController::class, 'show']);
         Route::get('/crm/quotation-templates', [CrmQuotationController::class, 'templates']);
+        Route::get('/crm/products', [CrmQuotationController::class, 'products']);
         Route::get('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'showTemplate']);
     });
     Route::middleware('permission:crm.manage')->group(function () {
@@ -377,7 +378,6 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::post('/crm/quotations/{quotation}/mark-sent', [CrmQuotationController::class, 'markSent']);
         Route::patch('/crm/quotations/{quotation}/status', [CrmQuotationController::class, 'updateStatus']);
         Route::post('/crm/media', [CrmQuotationController::class, 'uploadImage']);
-        Route::get('/crm/products', [CrmQuotationController::class, 'products']);
     });
     Route::middleware('permission:crm.delete')->group(function () {
         Route::delete('/crm/leads/{lead}', [CrmLeadController::class, 'destroy']);

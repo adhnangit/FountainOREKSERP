@@ -130,8 +130,8 @@
                           <span x-show="!it.image_url" class="text-[10.5px] font-bold cmuted text-center">+ Image</span>
                         </label>
                         <div class="flex-1 space-y-2">
-                          <input class="cin font-semibold" x-model="it.description" placeholder="Description">
-                          <textarea class="cin" rows="2" x-model="it.specs" placeholder="Specifications (one per line)"></textarea>
+                          @include('crm._product-picker')
+                          <textarea class="cin" :rows="Math.min(16, Math.max(2, String(it.specs || '').split('\n').length))" x-model="it.specs" placeholder="Specifications (one per line) — picked products fill this in"></textarea>
                           <div class="flex gap-2">
                             <input type="number" min="0" step="0.01" class="cin" style="width:90px" x-model.number="it.qty" placeholder="Qty">
                             <input type="number" min="0" step="0.01" class="cin" x-model.number="it.unit_price" placeholder="Unit price">
@@ -240,6 +240,7 @@
 function crmSettings() {
   const svg = p => `<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="${p}"/></svg>`;
   return {
+    ...crmProductPickerMixin(),
     meta: null, tab: (location.hash || '#lead_source').slice(1), saving: false, error: '',
     lookups: [], templates: [], brochures: [], wa: {}, colors: {}, members: [], tpl: null,
     newLookup: { name: '', color: '#6366f1' }, newBro: { name: '', machine_type: '' },
@@ -261,6 +262,7 @@ function crmSettings() {
       this.wa = { ...this.meta.whatsapp };
       (this.meta.staff ?? []).forEach(u => this.colors[u.id] = u.color);
       this.members = (this.meta.staff ?? []).filter(u => u.in_team).map(u => u.id);
+      this.loadProducts();
       await Promise.all([this.loadLookups(), this.loadTemplates(), this.loadBrochures()]);
     },
     go(t) { this.tab = t; this.tpl = null; history.replaceState(null, '', '#' + t); },
@@ -293,7 +295,7 @@ function crmSettings() {
       const t = this.tpl; this.error = '';
       if (!t.name || !t.title) { this.error = 'Name and title are required.'; return; }
       this.saving = true;
-      const body = { ...t, machine_type: t.machine_type || null, items: t.items.filter(i => i.description?.trim()).map(({ _k, image_url, ...i }) => i) };
+      const body = { ...t, machine_type: t.machine_type || null, items: t.items.filter(i => i.description?.trim()).map(({ _k, image_url, _open, _hi, product_id, ...i }) => i) };
       try {
         await apiFetch(t.id ? '/crm/quotation-templates/' + t.id : '/crm/quotation-templates', { method: t.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
         toast('Template saved'); this.tpl = null; this.loadTemplates();
