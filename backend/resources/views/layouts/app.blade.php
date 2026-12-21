@@ -700,7 +700,7 @@ elseif (request()->is('access-control*') || request()->is('settings/branches*') 
       </a>
 
       {{-- SETTINGS --}}
-      <a href="{{ url('/settings') }}" class="n-link {{ request()->is('settings*') ? 'active' : '' }}"
+      <a href="{{ url('/settings') }}" x-show="hasPerm('settings.view')" class="n-link {{ request()->is('settings*') ? 'active' : '' }}"
          :class="sidebarOpen ? '' : 'collapsed-link'">
         <div class="n-icon">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -918,7 +918,7 @@ elseif (request()->is('access-control*') || request()->is('settings/branches*') 
 
             <!-- Menu items -->
             <div class="py-1.5">
-              <a href="{{ url('/settings') }}"
+              <a href="{{ url('/settings') }}" x-show="hasPerm('settings.view')"
                  class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                  @click="profileOpen = false">
                 <div class="w-7 h-7 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center">

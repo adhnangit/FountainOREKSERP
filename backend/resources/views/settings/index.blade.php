@@ -4,14 +4,21 @@
 @section('page-desc', 'Configure your company information and preferences')
 
 @section('content')
-<div x-data="settingsPage()" x-init="init()">
+<div x-data="settingsPage()">
 
     <!-- Loading -->
     <div x-show="loading" class="flex items-center justify-center py-20">
         <svg class="animate-spin w-8 h-8 text-indigo-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>
     </div>
 
-    <div x-show="!loading" class="max-w-2xl mx-auto">
+    <!-- No access -->
+    <div x-show="denied" x-cloak class="max-w-md mx-auto mt-16 card p-8 text-center">
+        <div class="text-3xl mb-2">🔒</div>
+        <h3 class="text-base font-bold text-gray-800 dark:text-gray-100">No access to Company Settings</h3>
+        <p class="text-sm text-gray-500 mt-1">Your role doesn't include settings. Ask an administrator if you need it.</p>
+    </div>
+
+    <div x-show="!loading && !denied" class="max-w-2xl mx-auto">
 
         <!-- ══════════════════════════════════════
              DATA CLEANUP  (Super Admin only)
@@ -451,6 +458,7 @@ function cleanupPanel() {
 function settingsPage() {
     return {
         loading: true,
+        denied: false,
         submitting: false,
         get isSuperAdmin() {
             try {
@@ -482,6 +490,11 @@ function settingsPage() {
             await this.load();
         },
         async load() {
+            // Without settings access the API refuses; say so instead of showing an empty form and errors
+            const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
+            if (!u.is_super_admin && !(u.roles ?? []).includes('super_admin') && !(u.permissions ?? []).includes('settings.view')) {
+                this.denied = true; this.loading = false; return;
+            }
             this.loading = true;
             try {
                 const data = await apiFetch('/settings').then(r => r.json());
