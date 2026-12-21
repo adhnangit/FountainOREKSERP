@@ -26,7 +26,7 @@ class CrmLeadController extends Controller
 {
     public const STAGE_LABELS = [
         'new' => 'New', 'contacted' => 'Contacted', 'brochure_sent' => 'Brochure Sent',
-        'quotation_sent' => 'Quotation Sent', 'meeting_scheduled' => 'Meeting Scheduled',
+        'quotation_sent' => 'Quotation Sent', 'meeting_scheduled' => 'Meeting',
         'demonstration' => 'Demonstration', 'negotiation' => 'Negotiation', 'won' => 'Won', 'lost' => 'Lost',
     ];
 
@@ -138,7 +138,9 @@ class CrmLeadController extends Controller
         $perPage = min(max((int) $request->input('per_page', 15), 1), 1000);
 
         return response()->json([
-            'leads' => $q->with(['assignee:id,name', 'customer:id,code,name'])->paginate($perPage),
+            'leads' => $q->with(['assignee:id,name', 'customer:id,code,name'])
+                ->withExists(['activities as meeting_done' => fn ($a) => $a->where('type', 'meeting')->where('is_system', false)->whereNotNull('completed_at')])
+                ->paginate($perPage),
             'stats' => $stats,
         ]);
     }

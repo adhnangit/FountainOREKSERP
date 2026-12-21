@@ -444,7 +444,7 @@ function leadsPage() {
     },
     /** B·Q·M·D badges — done (green), next to do (indigo), not needed (faded). */
     miniSteps(l) {
-      const meetingDone = l.meeting_at && new Date(l.meeting_at) < new Date();
+      const meetingDone = !!l.meeting_done;  // the meeting follow-up was actually marked done
       const steps = [
         { k: 'B', title: 'Brochure', ok: !!l.brochure_sent_at },
         { k: 'Q', title: 'Quotation', ok: !!l.quotation_sent_at },
@@ -460,7 +460,7 @@ function leadsPage() {
       });
     },
     seqSteps(l) {
-      const meetingDone = l.meeting_at && new Date(l.meeting_at) < new Date();
+      const meetingDone = !!l.meeting_done;  // the meeting follow-up was actually marked done
       return [
         { label: 'Brochure', icon: 'brochure', state: l.brochure_sent_at ? 'ok' : '', sub: l.brochure_sent_at ? 'Sent ' + CRM.dateShort(l.brochure_sent_at) : 'Not sent' },
         { label: 'Quotation', icon: 'quotation', state: l.quotation_sent_at ? 'ok' : '', sub: l.quotation_sent_at ? 'Sent ' + CRM.dateShort(l.quotation_sent_at) : (l.quotations?.length ? l.quotations.length + ' draft' : 'Not sent') },

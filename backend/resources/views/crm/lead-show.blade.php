@@ -72,7 +72,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-[22px] font-extrabold tracking-tight leading-tight" x-text="lead.customer_name"></h1>
-              <span class="cbadge" :style="CRM.badge(CRM.stage(lead.stage))"><span class="dot"></span><span x-text="CRM.stage(lead.stage).label"></span></span>
+              <span class="cbadge" :style="CRM.badge(progress())" title="Based on the follow-up steps actually completed"><span class="dot"></span><span x-text="progress().label"></span></span>
             </div>
             <div class="text-[13px] mt-0.5" style="color:#c7d2fe" x-text="[lead.business_name, lead.business_type].filter(Boolean).join(' · ') || 'Individual'"></div>
             <div class="flex flex-wrap gap-1.5 mt-2.5">
@@ -184,13 +184,16 @@
           </div>
 
           {{-- 3 Meeting --}}
-          <div class="step" :class="lead.meeting_at ? (new Date(lead.meeting_at) < new Date() ? 'ok' : 'pending') : ''">
-            <div class="step-dot" x-html="lead.meeting_at && new Date(lead.meeting_at) < new Date() ? checkSvg : CRM.icon('meeting')"></div>
+          <div class="step" :class="meetingDone() ? 'ok' : lead.meeting_at ? 'pending' : ''">
+            <div class="step-dot" x-html="meetingDone() ? checkSvg : CRM.icon('meeting')"></div>
             <div class="flex-1 min-w-0">
               <div class="step-t">Meeting
                 <template x-if="lead.meeting_at"><span class="cbadge" :style="CRM.badge(CRM.type('meeting'))" x-text="CRM.dateTime(lead.meeting_at)"></span></template>
+                <template x-if="meetingDone()"><span class="cbadge" style="background:#d1fae5;color:#047857" x-text="'Done ' + CRM.date(meetingDone().completed_at)"></span></template>
               </div>
-              <div class="step-d" x-text="lead.meeting_at ? ('📍 ' + (lead.meeting_location || 'Location not set') + ' · ' + CRM.relDay(lead.meeting_at)) : 'Schedule a meeting — it lands on the calendar with a reminder.'"></div>
+              <div class="step-d" x-text="!lead.meeting_at ? 'Schedule a meeting — it lands on the calendar with a reminder.'
+                : ('📍 ' + (lead.meeting_location || 'Location not set') + ' · ' + CRM.relDay(lead.meeting_at)
+                   + (!meetingDone() && new Date(lead.meeting_at) < new Date() ? ' · mark it done in the follow-up sequence below' : ''))"></div>
             </div>
             <div class="flex gap-2 items-start" x-show="can.manage">
               <button class="cbtn sm" :class="!lead.meeting_at && 'pri'" @click="openStep('meeting')" x-text="lead.meeting_at ? 'Reschedule' : 'Schedule meeting'"></button>
@@ -502,7 +505,31 @@ function leadShowPage() {
     stepsTotal() { return this.lead?.demo_required ? 4 : 3; },
     stepsDone() {
       const l = this.lead; if (!l) return 0;
-      return [l.brochure_sent_at, l.quotation_sent_at, l.meeting_at && new Date(l.meeting_at) < new Date(), l.demo_required && l.demo_done_at].filter(Boolean).length;
+      return [l.brochure_sent_at, l.quotation_sent_at, this.meetingDone(), l.demo_required && l.demo_done_at].filter(Boolean).length;
+    },
+    /** The most recent meeting follow-up actually marked done, if any. */
+    meetingDone() {
+      return (this.lead?.activities ?? []).filter(a => a.type === 'meeting' && !a.is_system && a.completed_at)
+        .sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at))[0] ?? null;
+    },
+    /**
+     * Status for the badge beside the customer's name: what has really happened,
+     * read from the follow-up steps — not the pipeline stage someone clicked.
+     * Won / Lost are outcomes, so those still come from the stage.
+     */
+    progress() {
+      const l = this.lead, s = k => CRM.stage(k);
+      if (!l) return s('new');
+      if (l.stage === 'won' || l.stage === 'lost') return s(l.stage);
+      const v = (label, k) => ({ ...s(k), label });
+      if (l.demo_done_at) return v('Demo Completed', 'demonstration');
+      if (l.demo_at) return v('Demo Scheduled', 'demonstration');
+      if (this.meetingDone()) return v('Meeting Completed', 'meeting_scheduled');
+      if (l.meeting_at) return v('Meeting Scheduled', 'meeting_scheduled');
+      if (l.quotation_sent_at) return s('quotation_sent');
+      if (l.brochure_sent_at) return s('brochure_sent');
+      const contacted = (l.activities ?? []).some(a => !a.is_system && a.completed_at && a.type !== 'note');
+      return s(contacted ? 'contacted' : 'new');
     },
     qStatusStyle(s) { return { draft: 'background:#f1f5f9;color:#475569', sent: 'background:#e0e7ff;color:#4338ca', accepted: 'background:#d1fae5;color:#047857', rejected: 'background:#fee2e2;color:#b91c1c' }[s]; },
     sortedBrochures() {

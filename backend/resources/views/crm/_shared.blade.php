@@ -165,7 +165,7 @@ window.CRM = (() => {
     contacted:         { label:'Contacted',         color:'#0284c7', bg:'#e0f2fe' },
     brochure_sent:     { label:'Brochure Sent',     color:'#0891b2', bg:'#cffafe' },
     quotation_sent:    { label:'Quotation Sent',    color:'#4f46e5', bg:'#e0e7ff' },
-    meeting_scheduled: { label:'Meeting Scheduled', color:'#7c3aed', bg:'#ede9fe' },
+    meeting_scheduled: { label:'Meeting',           color:'#7c3aed', bg:'#ede9fe' },
     demonstration:     { label:'Demonstration',     color:'#c026d3', bg:'#fae8ff' },
     negotiation:       { label:'Negotiation',       color:'#d97706', bg:'#fef3c7' },
     won:               { label:'Won',               color:'#059669', bg:'#d1fae5' },
