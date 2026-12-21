@@ -164,6 +164,20 @@ Route::get('/task-manager',            fn() => view('task-manager.dashboard'))->
 Route::get('/task-manager/board',      fn() => view('task-manager.board'))->name('task-manager.board');
 Route::get('/task-manager/categories', fn() => view('task-manager.categories'))->name('task-manager.categories');
 
+Route::get('/crm',                       fn() => view('crm.dashboard'))->name('crm.dashboard');
+Route::get('/crm/leads',                 fn() => view('crm.leads'))->name('crm.leads');
+Route::get('/crm/leads/{id}',            fn() => view('crm.lead-show'))->whereNumber('id')->name('crm.leads.show');
+Route::get('/crm/calendar',              fn() => view('crm.calendar'))->name('crm.calendar');
+Route::get('/crm/quotations',            fn() => view('crm.quotations'))->name('crm.quotations');
+Route::get('/crm/quotations/create',     fn() => view('crm.quotation-form'))->name('crm.quotations.create');
+Route::get('/crm/quotations/{id}/edit',  fn() => view('crm.quotation-form'))->whereNumber('id')->name('crm.quotations.edit');
+Route::get('/crm/settings',              fn() => view('crm.settings'))->name('crm.settings');
+
+// CRM links sent to customers over WhatsApp — public, token-guarded (see CrmPublicController).
+Route::get('/q/{token}',          [\App\Http\Controllers\CrmPublicController::class, 'quotation'])->where('token', '[A-Za-z0-9]{40}')->name('crm.public.quotation');
+Route::get('/b/{token}',          [\App\Http\Controllers\CrmPublicController::class, 'brochure'])->where('token', '[A-Za-z0-9]{40}')->name('crm.public.brochure');
+Route::get('/crm-media/{file}',   [\App\Http\Controllers\CrmPublicController::class, 'media'])->where('file', \App\Support\CrmMedia::FILE_PATTERN)->name('crm.media');
+
 Route::get('/inquiries',            fn() => view('inquiries.index'))->name('inquiries.page');
 Route::get('/inquiries/subjects',   fn() => view('inquiries.subjects'))->name('inquiries.subjects.page');
 Route::get('/inquiries/statuses',   fn() => view('inquiries.statuses'))->name('inquiries.statuses.page');

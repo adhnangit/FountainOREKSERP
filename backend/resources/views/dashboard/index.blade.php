@@ -132,6 +132,47 @@
     </div>
 
     <!-- ════════════════════════════════════════
+         CRM — follow-ups due today / overdue for the signed-in user
+         (the "notification on the particular day" from the CRM module)
+    ════════════════════════════════════════ -->
+    <div x-data="crmDueWidget()" x-init="init()" x-show="hasPerm('crm.view') && widgetVisible('crm_followups') && loaded && (counts.today + counts.overdue + counts.upcoming) > 0" x-cloak
+         class="card overflow-hidden" style="border:none">
+      <div class="flex flex-wrap items-center gap-3 px-5 py-3.5" style="background:linear-gradient(135deg,#1e1b4b,#4f46e5 60%,#7c3aed)">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-[17px]" style="background:rgba(255,255,255,.15)">🔔</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[14px] font-bold text-white">CRM Follow-ups</div>
+          <div class="text-[12px]" style="color:#c7d2fe">
+            <span x-show="counts.today"><b class="text-white" x-text="counts.today"></b> due today</span>
+            <span x-show="counts.today && counts.overdue"> · </span>
+            <span x-show="counts.overdue"><b style="color:#fca5a5" x-text="counts.overdue"></b> overdue</span>
+            <span x-show="!counts.today && !counts.overdue" x-text="counts.upcoming + ' coming up this week'"></span>
+          </div>
+        </div>
+        <a href="{{ url('/crm') }}" class="text-[12px] font-bold px-3 py-1.5 rounded-lg" style="background:rgba(255,255,255,.15);color:#fff">Open CRM →</a>
+      </div>
+      <div class="divide-y divide-gray-100 dark:divide-gray-700/60">
+        <template x-for="a in items" :key="a.id">
+          <div class="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/40">
+            <span class="text-[16px] w-6 text-center" x-text="icons[a.type] ?? '🔔'"></span>
+            <a :href="'{{ url('/crm/leads') }}/' + a.lead_id" class="flex-1 min-w-0">
+              <div class="text-[13px] font-semibold text-gray-800 dark:text-gray-100 truncate">
+                <span x-text="a.lead?.customer_name"></span>
+                <span class="text-gray-400 font-normal" x-show="a.lead?.business_name" x-text="'· ' + a.lead?.business_name"></span>
+              </div>
+              <div class="text-[11.5px] text-gray-400 truncate" x-text="labels[a.type] + (a.notes ? ' · ' + a.notes : '')"></div>
+            </a>
+            <span class="text-[11.5px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap"
+                  :style="a._overdue ? 'background:#fee2e2;color:#b91c1c' : 'background:#fef3c7;color:#b45309'"
+                  x-text="a._overdue ? 'Overdue · ' + new Date(a.scheduled_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : new Date(a.scheduled_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"></span>
+            <a :href="'tel:' + (a.lead?.contact_no ?? '').replace(/[^\d+]/g, '')" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700" title="Call">📞</a>
+          </div>
+        </template>
+        <a href="{{ url('/crm/calendar') }}" x-show="counts.today + counts.overdue > items.length" class="block px-5 py-2 text-center text-[12px] font-semibold text-indigo-600 hover:bg-gray-50 dark:hover:bg-gray-800/40"
+           x-text="'View all ' + (counts.today + counts.overdue) + ' →'"></a>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
          ROW 1 — Primary KPI Cards (compact horizontal)
     ════════════════════════════════════════ -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" x-show="widgetVisible('kpi_overview')" x-cloak>
@@ -1757,6 +1798,28 @@ function targetWidget() {
         this.monthly = (d.monthly ?? []).map(calc);
         this.annual  = (d.annual  ?? []).map(calc);
       } finally { this.tLoading = false; }
+    },
+  };
+}
+
+// CRM follow-ups widget — today's + overdue follow-ups for the signed-in user.
+function crmDueWidget() {
+  return {
+    loaded: false, items: [], counts: { today: 0, overdue: 0, upcoming: 0 },
+    icons: { call: '📞', whatsapp: '💬', meeting: '🤝', demo: '🎬', visit: '📍', email: '✉️' },
+    labels: { call: 'Call', whatsapp: 'WhatsApp', meeting: 'Meeting', demo: 'Demonstration', visit: 'Site visit', email: 'Email' },
+    async init() {
+      const u = JSON.parse(localStorage.getItem('medri_user') || '{}');
+      const can = u.is_super_admin || (u.roles ?? []).includes('super_admin') || (u.permissions ?? []).includes('crm.view');
+      if (!can) return;
+      try {
+        const r = await fetch(API + '/crm/agenda', { headers: authHeaders() });  // plain fetch: a 403 here must stay silent
+        if (!r.ok) return;
+        const d = await r.json();
+        this.counts = d.counts;
+        this.items = [...d.overdue.map(a => ({ ...a, _overdue: true })), ...d.today].slice(0, 6);
+        this.loaded = true;
+      } catch (e) { /* non-fatal */ }
     },
   };
 }

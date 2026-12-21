@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
+use App\Services\CrmReminderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,8 +19,13 @@ class NotificationController extends Controller
         return response()->json($q->paginate($request->input('per_page', 25)));
     }
 
-    public function unreadCount(Request $request): JsonResponse
+    public function unreadCount(Request $request, CrmReminderService $crmReminders): JsonResponse
     {
+        // No cron on this host — the bell poll every browser already makes
+        // doubles as the trigger for CRM follow-up due-day reminders.
+        // Throttled internally to one sweep every couple of minutes.
+        $crmReminders->maybeDispatch();
+
         $count = AppNotification::where('user_id', $request->user()->id)->where('is_read', false)->count();
 
         return response()->json(['count' => $count]);

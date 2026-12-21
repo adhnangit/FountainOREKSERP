@@ -52,6 +52,11 @@ use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\TargetController;
 use App\Http\Controllers\Api\WorkTaskController;
 use App\Http\Controllers\Api\InquiryController;
+use App\Http\Controllers\Api\CrmLeadController;
+use App\Http\Controllers\Api\CrmActivityController;
+use App\Http\Controllers\Api\CrmQuotationController;
+use App\Http\Controllers\Api\CrmSettingsController;
+use App\Http\Controllers\Api\CrmDashboardController;
 use App\Http\Controllers\Api\InquirySubjectController;
 use App\Http\Controllers\Api\InquiryStatusController;
 use App\Http\Controllers\Api\WorkTaskCategoryController;
@@ -337,6 +342,59 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
     Route::apiResource('inquiry-subjects', InquirySubjectController::class, ['only' => ['store', 'update', 'destroy']])->middleware('permission:inquiries.settings.manage');
     Route::apiResource('inquiry-statuses', InquiryStatusController::class, ['only' => ['index']])->middleware('permission:inquiries.view');
     Route::apiResource('inquiry-statuses', InquiryStatusController::class, ['only' => ['store', 'update', 'destroy']])->middleware('permission:inquiries.settings.manage');
+
+    // CRM — leads, follow-up steps & reminders, quotations
+    Route::middleware('permission:crm.view')->group(function () {
+        Route::get('/crm/meta', [CrmLeadController::class, 'meta']);
+        Route::get('/crm/dashboard', [CrmDashboardController::class, 'index']);
+        Route::get('/crm/agenda', [CrmActivityController::class, 'agenda']);
+        Route::get('/crm/activities', [CrmActivityController::class, 'index']);
+        Route::get('/crm/leads', [CrmLeadController::class, 'index']);
+        Route::get('/crm/leads/check-duplicate', [CrmLeadController::class, 'checkDuplicate']);
+        Route::get('/crm/leads/{lead}', [CrmLeadController::class, 'show']);
+        Route::get('/crm/quotations', [CrmQuotationController::class, 'index']);
+        Route::get('/crm/quotations/{quotation}', [CrmQuotationController::class, 'show']);
+        Route::get('/crm/quotation-templates', [CrmQuotationController::class, 'templates']);
+        Route::get('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'showTemplate']);
+    });
+    Route::middleware('permission:crm.manage')->group(function () {
+        Route::post('/crm/leads', [CrmLeadController::class, 'store']);
+        Route::put('/crm/leads/{lead}', [CrmLeadController::class, 'update']);
+        Route::patch('/crm/leads/{lead}/stage', [CrmLeadController::class, 'updateStage']);
+        Route::post('/crm/leads/{lead}/step', [CrmLeadController::class, 'updateStep']);
+        Route::post('/crm/leads/{lead}/send-brochure', [CrmLeadController::class, 'sendBrochure']);
+        Route::post('/crm/leads/{lead}/convert', [CrmLeadController::class, 'convert']);
+        Route::post('/crm/leads/{lead}/activities', [CrmActivityController::class, 'store']);
+        Route::put('/crm/activities/{activity}', [CrmActivityController::class, 'update']);
+        Route::post('/crm/activities/{activity}/complete', [CrmActivityController::class, 'complete']);
+        Route::post('/crm/activities/{activity}/reopen', [CrmActivityController::class, 'reopen']);
+        Route::delete('/crm/activities/{activity}', [CrmActivityController::class, 'destroy']);
+        Route::post('/crm/quotations', [CrmQuotationController::class, 'store']);
+        Route::put('/crm/quotations/{quotation}', [CrmQuotationController::class, 'update']);
+        Route::post('/crm/quotations/{quotation}/mark-sent', [CrmQuotationController::class, 'markSent']);
+        Route::patch('/crm/quotations/{quotation}/status', [CrmQuotationController::class, 'updateStatus']);
+        Route::post('/crm/media', [CrmQuotationController::class, 'uploadImage']);
+    });
+    Route::middleware('permission:crm.delete')->group(function () {
+        Route::delete('/crm/leads/{lead}', [CrmLeadController::class, 'destroy']);
+        Route::delete('/crm/quotations/{quotation}', [CrmQuotationController::class, 'destroy']);
+    });
+    Route::middleware('permission:crm.settings.manage')->group(function () {
+        Route::get('/crm/settings/lookups', [CrmSettingsController::class, 'lookups']);
+        Route::post('/crm/settings/lookups', [CrmSettingsController::class, 'storeLookup']);
+        Route::put('/crm/settings/lookups/{lookup}', [CrmSettingsController::class, 'updateLookup']);
+        Route::delete('/crm/settings/lookups/{lookup}', [CrmSettingsController::class, 'destroyLookup']);
+        Route::get('/crm/settings/brochures', [CrmSettingsController::class, 'brochures']);
+        Route::post('/crm/settings/brochures', [CrmSettingsController::class, 'storeBrochure']);
+        Route::put('/crm/settings/brochures/{brochure}', [CrmSettingsController::class, 'updateBrochure']);
+        Route::delete('/crm/settings/brochures/{brochure}', [CrmSettingsController::class, 'destroyBrochure']);
+        Route::put('/crm/settings/whatsapp', [CrmSettingsController::class, 'saveWhatsapp']);
+        Route::put('/crm/settings/rep-colors', [CrmSettingsController::class, 'saveRepColors']);
+        Route::post('/crm/quotation-templates', [CrmQuotationController::class, 'storeTemplate']);
+        Route::put('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'updateTemplate']);
+        Route::delete('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'destroyTemplate']);
+        Route::post('/crm/settings/media', [CrmQuotationController::class, 'uploadImage']);
+    });
 
     // Directory — no dedicated edit/delete permission; "create" covers manage
     Route::apiResource('directory', DirectoryController::class, ['only' => ['index', 'show']])->middleware('permission:directory.view');

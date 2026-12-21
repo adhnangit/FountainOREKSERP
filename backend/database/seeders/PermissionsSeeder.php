@@ -119,6 +119,13 @@ class PermissionsSeeder extends Seeder
             'inquiries.manage',
             'inquiries.settings.manage',
 
+            // CRM — leads, follow-ups, quotations (also registered by migration 2026_12_21_100001)
+            'crm.view',
+            'crm.view_all',
+            'crm.manage',
+            'crm.delete',
+            'crm.settings.manage',
+
             // Office Directory
             'directory.view',
             'directory.create',
@@ -231,6 +238,7 @@ class PermissionsSeeder extends Seeder
                 'accounting.view','accounting.reports',
                 'reports.view',
                 'calendar.view','calendar.create',
+                'crm.view','crm.view_all','crm.manage','crm.delete','crm.settings.manage',
                 'directory.view','directory.create',
                 'users.view',
                 'branches.view',
@@ -247,6 +255,7 @@ class PermissionsSeeder extends Seeder
                 'expenses.view','expenses.create',
                 'targets.view',
                 'calendar.view','calendar.create',
+                'crm.view','crm.manage',
                 'directory.view',
                 'reports.view',
             ],

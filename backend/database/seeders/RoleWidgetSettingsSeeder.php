@@ -20,21 +20,22 @@ class RoleWidgetSettingsSeeder extends Seeder
         ['key' => 'charts',             'label' => 'Best Products & Expense Category Charts'],
         ['key' => 'due_tables',         'label' => 'Monthly Due Tables (Sales & Purchases)'],
         ['key' => 'low_stock',          'label' => 'Low Stock Alerts'],
+        ['key' => 'crm_followups',      'label' => 'CRM Follow-ups Due (Today & Overdue)'],
     ];
 
     private const ROLE_DEFAULTS = [
         'super_admin' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',
             'branch_performance', 'target_progress', 'today_sales',
-            'sales_reps_aging', 'charts', 'due_tables', 'low_stock',
+            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups',
         ],
         'branch_manager' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',
             'branch_performance', 'target_progress', 'today_sales',
-            'sales_reps_aging', 'charts', 'due_tables', 'low_stock',
+            'sales_reps_aging', 'charts', 'due_tables', 'low_stock', 'crm_followups',
         ],
         'sales_person' => [
-            'kpi_overview', 'today_sales', 'target_progress', 'low_stock',
+            'crm_followups', 'kpi_overview', 'today_sales', 'target_progress', 'low_stock',
         ],
         'accountant' => [
             'kpi_overview', 'financials', 'revenue_chart', 'cheque_summary',

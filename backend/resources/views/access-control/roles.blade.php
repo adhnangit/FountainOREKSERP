@@ -231,6 +231,7 @@ function rolesPage() {
             { key: 'collab',      label: 'Calendar & Directory',  icon: '📅', color: '#6b7280', bg: '#f9fafb', prefix: ['calendar','directory'] },
             { key: 'task_manager', label: 'Task Manager',         icon: '✅', color: '#4f46e5', bg: '#eef2ff', prefix: ['task_manager'] },
             { key: 'inquiries',   label: 'Inquiries & Leads',     icon: '📞', color: '#be123c', bg: '#fff1f2', prefix: ['inquiries'] },
+            { key: 'crm',         label: 'CRM',                   icon: '🎯', color: '#7c3aed', bg: '#f5f3ff', prefix: ['crm'] },
             { key: 'admin',       label: 'Access Control & Settings', icon: '🔐', color: '#1B3EB6', bg: '#fafafa', prefix: ['users','roles','activity_log','settings','branches'] },
         ],
 
@@ -380,6 +381,9 @@ function rolesPage() {
                 'task_manager.categories.manage':'Manage Task Categories',
                 'inquiries.view':'View Inquiries & Leads','inquiries.manage':'Manage Inquiries & Leads',
                 'inquiries.settings.manage':'Manage Inquiry Subjects/Statuses',
+                'crm.view':'View CRM (own leads)','crm.view_all':'View All Sales People\'s Leads',
+                'crm.manage':'Manage Leads, Follow-ups & Quotations','crm.delete':'Delete Leads & Quotations',
+                'crm.settings.manage':'Manage CRM Settings & Templates',
                 'users.view':'View Users','users.create':'Create Users',
                 'users.edit':'Edit Users','users.delete':'Delete Users',
                 'roles.view':'View Roles','roles.edit':'Edit Roles',

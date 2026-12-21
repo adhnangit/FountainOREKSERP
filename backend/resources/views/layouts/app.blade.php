@@ -229,6 +229,7 @@ elseif (request()->is('reports*'))                                              
 elseif (request()->is('hr*'))                                                                              $sec = 'hr';
 elseif (request()->is('task-manager*'))                                                                    $sec = 'task_manager';
 elseif (request()->is('inquiries*'))                                                                       $sec = 'inquiries';
+elseif (request()->is('crm*'))                                                                             $sec = 'crm';
 elseif (request()->is('access-control*') || request()->is('settings/branches*') || request()->is('settings/banks*') || request()->is('settings/districts-cities*') || request()->is('settings/dashboard-widgets*')) $sec = 'admin';
 @endphp
 
@@ -479,6 +480,28 @@ elseif (request()->is('access-control*') || request()->is('settings/branches*') 
           <a href="{{ url('/task-manager') }}"            class="n-sub {{ request()->is('task-manager') ? 'active' : '' }}">Dashboard</a>
           <a href="{{ url('/task-manager/board') }}"       class="n-sub {{ request()->is('task-manager/board*') ? 'active' : '' }}">Task Board</a>
           <a href="{{ url('/task-manager/categories') }}"  class="n-sub {{ request()->is('task-manager/categories*') ? 'active' : '' }}">Categories</a>
+        </div>
+      </div>
+
+      {{-- CRM --}}
+      <div x-show="hasPerm('crm.view')">
+        <button @click="sidebarOpen ? toggle('crm') : null"
+                class="n-group {{ $sec === 'crm' ? 'sec-active' : '' }}"
+                :class="sidebarOpen ? '' : 'collapsed-btn'">
+          <div class="n-icon">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7zM19 8l2 2-2 2"/>
+            </svg>
+          </div>
+          <span x-show="sidebarOpen" class="flex-1 text-[13px]">CRM</span>
+          <svg x-show="sidebarOpen" class="n-chevron w-3.5 h-3.5" :class="{'open': open.crm}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <div x-show="open.crm && sidebarOpen" class="n-sub-list">
+          <a href="{{ url('/crm') }}"            class="n-sub {{ request()->is('crm') ? 'active' : '' }}">Overview</a>
+          <a href="{{ url('/crm/leads') }}"      class="n-sub {{ request()->is('crm/leads*') ? 'active' : '' }}">Leads</a>
+          <a href="{{ url('/crm/calendar') }}"   class="n-sub {{ request()->is('crm/calendar*') ? 'active' : '' }}">Follow-up Calendar</a>
+          <a href="{{ url('/crm/quotations') }}" class="n-sub {{ request()->is('crm/quotations*') ? 'active' : '' }}">Quotations</a>
+          <a href="{{ url('/crm/settings') }}"   class="n-sub {{ request()->is('crm/settings*') ? 'active' : '' }}" x-show="hasPerm('crm.settings.manage')">Settings</a>
         </div>
       </div>
 
@@ -1100,6 +1123,7 @@ function layout() {
       hr:          '{{ $sec }}' === 'hr',
       task_manager: '{{ $sec }}' === 'task_manager',
       inquiries:   '{{ $sec }}' === 'inquiries',
+      crm:         '{{ $sec }}' === 'crm',
       admin:       '{{ $sec }}' === 'admin',
     },
     hasPerm(p) {

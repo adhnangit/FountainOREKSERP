@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class CrmLead extends Model
+{
+    use SoftDeletes;
+
+    /** Pipeline order — a lead only ever auto-advances forward through these. */
+    public const STAGES = [
+        'new', 'contacted', 'brochure_sent', 'quotation_sent',
+        'meeting_scheduled', 'demonstration', 'negotiation', 'won', 'lost',
+    ];
+
+    public const CLOSED_STAGES = ['won', 'lost'];
+
+    public const MACHINE_TYPES = ['vehicle', 'shop'];
+
+    public const TEMPERATURES = ['hot', 'warm', 'cold'];
+
+    protected $fillable = [
+        'lead_code', 'lead_date', 'customer_name', 'business_name', 'contact_no', 'whatsapp_no',
+        'contact_key', 'whatsapp_key', 'email', 'address', 'district', 'city', 'business_type',
+        'remarks', 'lead_source', 'source_detail', 'machine_type', 'interested_model',
+        'expected_value', 'temperature', 'stage', 'assigned_to', 'created_by',
+        'brochure_sent_at', 'quotation_sent_at', 'meeting_at', 'meeting_location',
+        'demo_required', 'demo_at', 'demo_location', 'demo_arrangements', 'demo_done_at',
+        'next_followup_at', 'last_contacted_at', 'won_at', 'lost_at', 'lost_reason', 'customer_id',
+    ];
+
+    protected $casts = [
+        'lead_date' => 'date:Y-m-d',
+        'expected_value' => 'decimal:2',
+        'demo_required' => 'boolean',
+        'brochure_sent_at' => 'datetime',
+        'quotation_sent_at' => 'datetime',
+        'meeting_at' => 'datetime',
+        'demo_at' => 'datetime',
+        'demo_done_at' => 'datetime',
+        'next_followup_at' => 'datetime',
+        'last_contacted_at' => 'datetime',
+        'won_at' => 'datetime',
+        'lost_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (CrmLead $lead) {
+            $lead->contact_key = self::phoneKey($lead->contact_no);
+            $lead->whatsapp_key = self::phoneKey($lead->whatsapp_no);
+        });
+
+        // The ID is derived from the row id, so it can never collide — not
+        // even with numbers left behind by deleted leads.
+        static::created(function (CrmLead $lead) {
+            if (!$lead->lead_code) {
+                $lead->lead_code = 'LD-' . str_pad((string) $lead->id, 5, '0', STR_PAD_LEFT);
+                $lead->saveQuietly();
+            }
+        });
+    }
+
+    /** Last 9 digits — matches 0771234567, +94 77 123 4567 and 94771234567 to each other. */
+    public static function phoneKey(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+        return strlen($digits) >= 7 ? substr($digits, -9) : null;
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(CrmActivity::class, 'lead_id');
+    }
+
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(CrmQuotation::class, 'lead_id');
+    }
+
+    /** Sales people only see leads they own unless granted crm.view_all. */
+    public function scopeVisibleTo(Builder $q, User $user): Builder
+    {
+        if ($user->can('crm.view_all')) {
+            return $q;
+        }
+
+        return $q->where(fn ($w) => $w->where('assigned_to', $user->id)->orWhere('created_by', $user->id));
+    }
+
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->can('crm.view_all')
+            || (int) $this->assigned_to === $user->id
+            || (int) $this->created_by === $user->id;
+    }
+
+    /** Moves the lead forward to $stage — never backwards, never out of won/lost. */
+    public function advanceTo(string $stage): bool
+    {
+        if (in_array($this->stage, self::CLOSED_STAGES, true)) {
+            return false;
+        }
+        $current = array_search($this->stage, self::STAGES, true);
+        $target = array_search($stage, self::STAGES, true);
+        if ($target === false || ($current !== false && $target <= $current)) {
+            return false;
+        }
+        $this->stage = $stage;
+        return true;
+    }
+
+    /** Re-derive next_followup_at from the earliest pending follow-up. */
+    public function refreshNextFollowup(): void
+    {
+        $this->next_followup_at = $this->activities()
+            ->whereNull('completed_at')
+            ->where('is_system', false)
+            ->min('scheduled_at');
+        $this->saveQuietly();
+    }
+}
