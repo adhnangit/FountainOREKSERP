@@ -65,6 +65,8 @@ class CrmLeadController extends Controller
             'company' => [
                 'name' => SystemSetting::get('company_name', null, config('app.name')),
                 'phone' => SystemSetting::get('company_phone'),
+                // Where demonstrations happen — customers come to us.
+                'address' => collect([SystemSetting::get('company_address'), SystemSetting::get('city')])->filter()->implode(', '),
             ],
             'can' => [
                 'view_all' => $request->user()->can('crm.view_all'),
@@ -479,7 +481,10 @@ class CrmLeadController extends Controller
                         $lead->meeting_location = $data['location'] ?? null;
                         $lead->advanceTo('meeting_scheduled');
                         $this->upsertPendingActivity($lead, 'meeting', $at, $data['location'] ?? null, $uid);
-                        $this->log($lead, 'note', 'Meeting scheduled for ' . $at->format('d M Y, g:i A') . (!empty($data['location']) ? " at {$data['location']}" : ''), $uid);
+                        $loc = $data['location'] ?? '';
+                        $where = preg_match('~^https?://~i', $loc) ? " (online: {$loc})"
+                            : ($loc === 'Phone call' ? ' (phone call)' : ($loc !== '' ? " at {$loc}" : ''));
+                        $this->log($lead, 'note', 'Meeting scheduled for ' . $at->format('d M Y, g:i A') . $where, $uid);
                     }
                     break;
 

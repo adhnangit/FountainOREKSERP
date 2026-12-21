@@ -191,9 +191,15 @@
                 <template x-if="lead.meeting_at"><span class="cbadge" :style="CRM.badge(CRM.type('meeting'))" x-text="CRM.dateTime(lead.meeting_at)"></span></template>
                 <template x-if="meetingDone()"><span class="cbadge" style="background:#d1fae5;color:#047857" x-text="'Done ' + CRM.date(meetingDone().completed_at)"></span></template>
               </div>
-              <div class="step-d" x-text="!lead.meeting_at ? 'Schedule a meeting — it lands on the calendar with a reminder.'
-                : ('📍 ' + (lead.meeting_location || 'Location not set') + ' · ' + CRM.relDay(lead.meeting_at)
+              <div class="step-d" x-text="!lead.meeting_at ? 'Online (Google Meet), in person or by phone — it lands on the calendar with a reminder.'
+                : (meetingWhere() + ' · ' + CRM.relDay(lead.meeting_at)
                    + (!meetingDone() && new Date(lead.meeting_at) < new Date() ? ' · mark it done in the follow-up sequence below' : ''))"></div>
+            </div>
+            <div class="flex gap-2 items-start flex-wrap justify-end">
+              <template x-if="meetingLink() && !meetingDone()">
+                <a class="cbtn sm" :href="meetingLink()" target="_blank" rel="noopener" style="color:#4f46e5">🎥 Join</a>
+              </template>
+              <button class="cbtn sm wa" x-show="lead.meeting_at && !meetingDone()" @click="sendMeetingInvite()" title="Send the meeting time and link to the customer on WhatsApp">Send invite</button>
             </div>
             <div class="flex gap-2 items-start" x-show="can.manage">
               <button class="cbtn sm" :class="!lead.meeting_at && 'pri'" @click="openStep('meeting')" x-text="lead.meeting_at ? 'Reschedule' : 'Schedule meeting'"></button>
@@ -210,7 +216,7 @@
                 <template x-if="lead.demo_at && !lead.demo_done_at"><span class="cbadge" :style="CRM.badge(CRM.type('demo'))" x-text="CRM.dateTime(lead.demo_at)"></span></template>
                 <span class="cbadge" style="background:#d1fae5;color:#047857" x-show="lead.demo_done_at" x-text="'Done ' + CRM.date(lead.demo_done_at)"></span>
               </div>
-              <div class="step-d" x-show="!lead.demo_required">Visit the business place to demonstrate the machine.</div>
+              <div class="step-d" x-show="!lead.demo_required">The customer visits our place to see the machine demonstrated.</div>
               <div class="step-d" x-show="lead.demo_required">
                 <div x-show="lead.demo_location" x-text="'📍 ' + lead.demo_location"></div>
                 <div x-show="lead.demo_arrangements" class="mt-1 p-2.5 rounded-lg text-[12px] whitespace-pre-line" style="background:#fdf4ff;color:#86198f;border:1px solid #f5d0fe" x-text="lead.demo_arrangements"></div>
@@ -424,11 +430,48 @@
               <input type="datetime-local" class="cin" x-model="st.at" :required="st.kind === 'meeting'">
               <div class="chint" x-show="st.kind === 'demo'">Leave empty if the date isn't fixed yet.</div>
             </div>
-            <div>
-              <label class="clbl" x-text="st.kind === 'meeting' ? 'Location' : 'Business place / location'"></label>
-              <input class="cin" x-model="st.location" :placeholder="st.kind === 'meeting' ? 'Office, customer shop, phone…' : (lead?.address || 'Address of the demo')">
-              <button type="button" class="text-[11.5px] font-semibold mt-1.5 hover:underline" style="color:#4f46e5" x-show="lead?.address && st.location !== lead?.address" @click="st.location = [lead.address, lead.city].filter(Boolean).join(', ')">Use customer's address</button>
-            </div>
+            {{-- Meeting: online (Google Meet) by default, or in person / phone --}}
+            <template x-if="st.kind === 'meeting'">
+              <div class="space-y-3">
+                <div>
+                  <label class="clbl">Meeting type</label>
+                  <div class="cseg">
+                    <template x-for="m in meetingModes" :key="m[0]">
+                      <button type="button" :class="st.mode === m[0] && 'on'" @click="st.mode = m[0]; st.error = ''" x-text="m[1]"></button>
+                    </template>
+                  </div>
+                </div>
+                <div x-show="st.mode === 'online'">
+                  <label class="clbl">Meeting link</label>
+                  <input class="cin" x-model="st.link" placeholder="https://meet.google.com/abc-defg-hij" @input="st.error = ''">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+                    <a href="https://meet.google.com/new" target="_blank" rel="noopener" class="text-[11.5px] font-semibold hover:underline" style="color:#4f46e5">Create Google Meet ↗</a>
+                    <span class="text-[11.5px] cmuted">Copy the link it gives you and paste it here — or add it later.</span>
+                  </div>
+                </div>
+                <div x-show="st.mode === 'in_person'">
+                  <label class="clbl">Location</label>
+                  <input class="cin" x-model="st.location" placeholder="Our office, customer's shop…">
+                  <div class="flex flex-wrap gap-x-4 mt-1.5">
+                    <button type="button" class="text-[11.5px] font-semibold hover:underline" style="color:#4f46e5" x-show="st.location !== ourPlace()" @click="st.location = ourPlace()">Our place</button>
+                    <button type="button" class="text-[11.5px] font-semibold hover:underline" style="color:#4f46e5" x-show="lead?.address && st.location !== customerPlace()" @click="st.location = customerPlace()">Use customer's address</button>
+                  </div>
+                </div>
+                <div x-show="st.mode === 'phone'" class="chint">You'll call the customer on <b x-text="lead?.contact_no"></b>.</div>
+                <div x-show="st.error" class="text-[12px] font-semibold" style="color:#dc2626" x-text="st.error"></div>
+              </div>
+            </template>
+            {{-- Demonstration: at our place by default --}}
+            <template x-if="st.kind === 'demo'">
+              <div>
+                <label class="clbl">Demo location</label>
+                <input class="cin" x-model="st.location" :placeholder="meta?.company?.address || 'Our showroom'">
+                <div class="flex flex-wrap gap-x-4 mt-1.5">
+                  <button type="button" class="text-[11.5px] font-semibold hover:underline" style="color:#4f46e5" x-show="st.location !== ourPlace()" @click="st.location = ourPlace()">Our place</button>
+                  <button type="button" class="text-[11.5px] font-semibold hover:underline" style="color:#4f46e5" x-show="lead?.address && st.location !== customerPlace()" @click="st.location = customerPlace()">Use customer's address</button>
+                </div>
+              </div>
+            </template>
             <template x-if="st.kind === 'demo'">
               <div>
                 <label class="clbl">Arrangements</label>
@@ -437,7 +480,7 @@
                     <button type="button" class="cchip" @click="st.arrangements = (st.arrangements ? st.arrangements.trimEnd() + '\n' : '') + '• ' + a" x-text="'+ ' + a"></button>
                   </template>
                 </div>
-                <textarea class="cin" rows="4" x-model="st.arrangements" placeholder="Transport, machine unit, technician, power supply…"></textarea>
+                <textarea class="cin" rows="4" x-model="st.arrangements" placeholder="Machine ready, samples, technician, location sent to the customer…"></textarea>
               </div>
             </template>
           </div>
@@ -481,7 +524,9 @@ function leadShowPage() {
     meta: null, lead: null, can: {}, tlFilter: 'all',
     brochureOpen: false, lostOpen: false, lostReason: '',
     st: { open: false, kind: 'meeting', at: '', location: '', arrangements: '', saving: false },
-    demoPresets: ['Transport the demo unit', 'Technician to attend', 'Power supply at site', 'Sample products', 'Brochures & price list'],
+    /** Demonstrations happen at our place — the company address from Company Settings. */
+    ourPlace() { return this.meta?.company?.address || 'Our showroom'; },
+    demoPresets: ['Demo machine ready & tested', 'Ingredients / samples ready', 'Technician present', 'Send location to customer', 'Brochures & price list'],
     checkSvg: '<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>',
 
     async init() {
@@ -541,13 +586,41 @@ function leadShowPage() {
     },
     openStep(kind) {
       const l = this.lead;
-      this.st = kind === 'meeting'
-        ? { open: true, kind, at: l.meeting_at ? CRM.toLocalInput(l.meeting_at) : CRM.suggestAt(2, 10), location: l.meeting_location ?? '', arrangements: '', saving: false }
-        : { open: true, kind, at: l.demo_at ? CRM.toLocalInput(l.demo_at) : '', location: l.demo_location ?? '', arrangements: l.demo_arrangements ?? '', saving: false };
+      if (kind === 'meeting') {
+        // The type is read back from what was saved: a web address = online, "Phone call" = phone.
+        const loc = l.meeting_location ?? '', mode = this.meetingMode(loc);
+        this.st = { open: true, kind, at: l.meeting_at ? CRM.toLocalInput(l.meeting_at) : CRM.suggestAt(2, 10), mode,
+                    link: mode === 'online' ? loc : '', location: mode === 'in_person' ? loc : '', arrangements: '', error: '', saving: false };
+      } else {
+        this.st = { open: true, kind, at: l.demo_at ? CRM.toLocalInput(l.demo_at) : '', location: l.demo_location || this.ourPlace(), arrangements: l.demo_arrangements ?? '', error: '', saving: false };
+      }
+    },
+    meetingModes: [['online', '🎥 Online'], ['in_person', '🤝 In person'], ['phone', '📞 Phone call']],
+    meetingMode(loc) { return !loc || /^https?:\/\//i.test(loc) ? 'online' : loc === 'Phone call' ? 'phone' : 'in_person'; },
+    customerPlace() { return [this.lead?.address, this.lead?.city].filter(Boolean).join(', '); },
+    /** "🎥 Online meeting" / "📞 Phone call" / "📍 address" for the meeting step. */
+    meetingWhere() {
+      const loc = this.lead?.meeting_location ?? '', mode = this.meetingMode(loc);
+      return mode === 'online' ? (loc ? '🎥 Online meeting' : '🎥 Online — link not added yet') : mode === 'phone' ? '📞 Phone call' : '📍 ' + loc;
+    },
+    meetingLink() { const loc = this.lead?.meeting_location ?? ''; return /^https?:\/\//i.test(loc) ? loc : null; },
+    /** WhatsApp the customer the meeting time and the link (or place). */
+    sendMeetingInvite() {
+      const l = this.lead, v = this.waVars(l), link = this.meetingLink(), mode = this.meetingMode(l.meeting_location ?? '');
+      const where = link ? 'Join here: ' + link : mode === 'phone' ? "I'll call you on this number." : 'Location: ' + l.meeting_location;
+      const msg = `Hello ${v.name}, this is ${v.sales_person} from ${v.company}.\n\nOur meeting is on ${CRM.date(l.meeting_at)} at ${CRM.time(l.meeting_at)}.\n${where}\n\nSee you then!`;
+      window.open(CRM.waLink(CRM.leadWa(l), msg), '_blank');
     },
     async saveStep() {
+      let location = this.st.location || null;
+      if (this.st.kind === 'meeting') {
+        let link = (this.st.link ?? '').trim();
+        if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;   // "meet.google.com/abc-…" → full link
+        if (this.st.mode === 'online' && link && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)) { this.st.error = 'That doesn\'t look like a meeting link.'; return; }
+        location = this.st.mode === 'online' ? (link || null) : this.st.mode === 'phone' ? 'Phone call' : (this.st.location || null);
+      }
       this.st.saving = true;
-      const body = { step: this.st.kind, location: this.st.location || null };
+      const body = { step: this.st.kind, location };
       if (this.st.at) body.at = this.st.at;
       if (this.st.kind === 'demo') { body.demo_required = true; body.arrangements = this.st.arrangements || null; }
       await this.step(this.st.kind, body);
