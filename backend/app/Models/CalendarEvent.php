@@ -29,6 +29,17 @@ class CalendarEvent extends Model
         'recurrence_end_date'  => 'date:Y-m-d',
     ];
 
+    /**
+     * Send times as the wall-clock time they were entered in (app timezone,
+     * Asia/Colombo), not converted to UTC: the calendar page reads the date
+     * and time straight from the text, so "25 Dec, no time" must stay
+     * 2026-12-25T00:00:00 instead of becoming 2026-12-24T18:30:00Z.
+     */
+    protected function serializeDate(\DateTimeInterface $date): string
+    {
+        return \Carbon\Carbon::instance($date)->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i:s');
+    }
+
     public function branch(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Branch::class);
