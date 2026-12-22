@@ -241,6 +241,18 @@ window.CRM = (() => {
       if (l.brochure_sent_at) return s('brochure_sent');
       return s(l.contacted ? 'contacted' : 'new');
     },
+    /** The PROGRESS key for a lead — the same reading as progress(), as a key. */
+    progressKey(l) {
+      if (!l) return 'new';
+      if (l.stage === 'won' || l.stage === 'lost') return l.stage;
+      if (l.demo_done_at) return 'demo_completed';
+      if (l.demo_at) return 'demo_scheduled';
+      if (l.meeting_done) return 'meeting_completed';
+      if (l.meeting_at) return 'meeting_scheduled';
+      if (l.quotation_sent_at) return 'quotation_sent';
+      if (l.brochure_sent_at) return 'brochure_sent';
+      return l.contacted ? 'contacted' : 'new';
+    },
     type(t)  { return TYPES[t] ?? TYPES.note; },
     temp(t)  { return TEMPS[t] ?? TEMPS.warm; },
     badge(meta) { return `background:${meta.bg};color:${meta.color}`; },

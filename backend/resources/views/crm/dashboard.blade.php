@@ -55,9 +55,45 @@
   .mo-bar { width:min(30px,80%); border-radius:4px 4px 0 0; min-height:2px; transition:height .6s cubic-bezier(.2,.8,.2,1); }
   .mo-lbls { display:flex; gap:8px; padding-top:6px; }
   .mo-lbls div { flex:1; text-align:center; font-size:11px; font-weight:650; color:var(--c-ink3); }
+
+  /* ── Pipeline board ── */
+  .pb-strip { display:flex; gap:10px; overflow-x:auto; padding:2px 2px 10px; scrollbar-width:thin; }
+  .pb-sum { flex:0 0 172px; text-align:left; border-radius:14px; padding:12px 14px 11px; background:var(--c-card); border:1px solid var(--c-line); border-left:4px solid var(--pc);
+            box-shadow:var(--sh-1); cursor:pointer; transition:transform .15s, box-shadow .15s; }
+  .pb-sum:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(15,23,42,.08); }
+  .pb-sum .t { font-size:10.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--c-ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pb-sum .n { font-size:24px; font-weight:800; letter-spacing:-.03em; line-height:1.15; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .pb-sum .n small { font-size:11px; font-weight:600; color:var(--c-ink3); letter-spacing:0; margin-left:3px; }
+  .pb-sum .m { font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:1px; }
+  .pb-sum .bar { height:4px; border-radius:99px; background:var(--c-soft); margin-top:9px; overflow:hidden; }
+  .pb-sum .bar div { height:100%; border-radius:99px; background:var(--pc); transition:width .6s cubic-bezier(.2,.8,.2,1); }
+  .pb-sum .p { font-size:10.5px; color:var(--c-ink3); font-weight:600; margin-top:4px; }
+  .pb-sum.all { flex-basis:200px; background:linear-gradient(135deg,#0f172a,#1e1b4b); color:#fff; border:none; }
+  .pb-sum.all .t { color:#c7d2fe; } .pb-sum.all .n small, .pb-sum.all .p { color:#a5b4fc; } .pb-sum.all .m { color:#fbbf24; }
+  .pb-sum.all .bar { background:rgba(255,255,255,.12); } .pb-sum.all .bar div { background:#fbbf24; }
+
+  .pb-board { display:flex; gap:12px; overflow-x:auto; padding-bottom:10px; scrollbar-width:thin; }
+  .pb-col { flex:0 0 262px; display:flex; flex-direction:column; border-radius:14px; background:var(--c-soft); border:1px solid var(--c-line); border-top:3px solid var(--pc); max-height:640px; }
+  .pb-col.flash { box-shadow:0 0 0 3px color-mix(in srgb, var(--pc) 40%, transparent); }
+  .pb-hd { display:flex; align-items:center; gap:7px; padding:11px 13px 9px; }
+  .pb-hd .t { font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  .pb-hd .c { font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:99px; background:var(--c-card); color:var(--c-ink2); border:1px solid var(--c-line); }
+  .pb-body { flex:1; overflow-y:auto; padding:2px 9px 9px; display:flex; flex-direction:column; gap:8px; scrollbar-width:thin; }
+  .pb-card { background:var(--c-card); border:1px solid var(--c-line); border-radius:12px; padding:11px 12px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .pb-card .nm { font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pb-card .ln { display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--c-ink3); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pb-card .ln svg { flex:none; width:12px; height:12px; }
+  .pb-card .amt { font-size:14px; font-weight:800; margin-top:7px; font-variant-numeric:tabular-nums; color:#059669; }
+  .pb-card .acts { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:9px; }
+  .pb-card .acts a, .pb-card .acts button { display:flex; align-items:center; justify-content:center; gap:5px; height:28px; border-radius:8px; font-size:11.5px; font-weight:750; border:1px solid; cursor:pointer; text-decoration:none; }
+  .pb-card .acts .v { color:#2563eb; background:#eff6ff; border-color:#bfdbfe; }
+  .pb-card .acts .e { color:#b45309; background:#fffbeb; border-color:#fde68a; }
+  .pb-card .acts svg { width:12px; height:12px; }
+  .pb-ft { display:flex; justify-content:space-between; gap:8px; padding:9px 13px; border-top:1px solid var(--c-line); font-size:11.5px; font-weight:700; color:var(--c-ink2); }
+  .pb-ft b { font-variant-numeric:tabular-nums; color:var(--c-ink); }
 </style>
 
-<div class="crm" x-data="{ ...crmActivityMixin(), ...crmDash() }" x-init="init()" x-cloak>
+<div class="crm" x-data="{ ...crmLeadFormMixin(), ...crmActivityMixin(), ...crmDash() }" x-cloak>
   @include('crm._nav', ['active' => 'dashboard'])
 
   {{-- ═════ HERO ═════ --}}
@@ -71,7 +107,7 @@
           <div class="per">
             <template x-for="p in periods" :key="p[0]"><button :class="period === p[0] && 'on'" @click="period = p[0]; load()" x-text="p[1]"></button></template>
           </div>
-          <select x-show="meta?.can?.view_all" x-model="rep" @change="load(); loadAgenda()" class="cin" style="width:auto;height:34px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff">
+          <select x-show="meta?.can?.view_all" x-model="rep" @change="load(); loadAgenda(); loadBoard()" class="cin" style="width:auto;height:34px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff">
             <option value="" style="color:#000">Whole team</option>
             <template x-for="u in meta?.users ?? []" :key="u.id"><option :value="u.id" x-text="u.name" style="color:#000"></option></template>
           </select>
@@ -83,6 +119,80 @@
         <a class="hero-stat" :href="BASE + '/crm/leads?status=open'"><div class="v" x-text="k.open_leads ?? '–'"></div><div class="l">Open leads</div></a>
       </div>
     </div>
+  </div>
+
+  {{-- ═════ PIPELINE BOARD (leads by main stage) ═════ --}}
+  <div class="flex items-center gap-3 mb-2.5">
+    <div class="text-[13px] font-extrabold tracking-tight">Sales Pipeline</div>
+    <span class="cbadge" style="background:var(--c-soft);color:var(--c-ink2)">Open leads · won &amp; lost in the last 30 days</span>
+    <div class="flex-1 h-px" style="background:var(--c-line)"></div>
+    <a class="cbtn sm ghost" href="{{ url('/crm/leads') }}" @click="localStorage.setItem('crm_leads_view','board')">Open in Leads →</a>
+  </div>
+
+  <div class="pb-strip mb-2">
+    <button type="button" class="pb-sum all" @click="$refs.pbBoard.scrollTo({ left: 0, behavior: 'smooth' })">
+      <div class="t">All active</div>
+      <div class="n"><span x-text="boardLoading ? '·' : activeLeads().length"></span><small>leads</small></div>
+      <div class="m" x-text="CRM.money(sumValue(activeLeads()))"></div>
+      <div class="bar"><div style="width:100%"></div></div>
+      <div class="p" x-text="'across ' + PB_STAGES.filter(k => !['won','lost'].includes(k) && pbCol(k).length).length + ' stages'"></div>
+    </button>
+    <template x-for="k in PB_STAGES" :key="k">
+      <button type="button" class="pb-sum" :style="'--pc:' + pbColor(k)" @click="scrollToCol(k)">
+        <div class="t" x-text="pbLabel(k)"></div>
+        <div class="n"><span x-text="boardLoading ? '·' : pbCol(k).length"></span><small>leads</small></div>
+        <div class="m" x-text="CRM.money(sumValue(pbCol(k)))"></div>
+        <div class="bar"><div :style="'width:' + pbPct(k) + '%'"></div></div>
+        <div class="p" x-text="['won','lost'].includes(k) ? 'last 30 days' : pbPct(k) + '% of active'"></div>
+      </button>
+    </template>
+  </div>
+
+  <div class="pb-board mb-5" x-ref="pbBoard">
+    <template x-for="k in PB_STAGES" :key="k">
+      <div class="pb-col" :id="'pb-col-' + k" :class="flashCol === k && 'flash'" :style="'--pc:' + pbColor(k)">
+        <div class="pb-hd">
+          <span class="t" x-text="pbLabel(k)"></span>
+          <span class="c" x-text="pbCol(k).length"></span>
+        </div>
+        <div class="pb-body">
+          <template x-for="l in pbCol(k)" :key="l.id">
+            <div class="pb-card" :style="l.assigned_to ? 'border-left:3px solid ' + CRM.repColor(l.assigned_to) : ''">
+              <div class="flex items-start gap-2">
+                <div class="nm flex-1" x-text="l.customer_name"></div>
+                <span class="text-[12px]" x-text="CRM.temp(l.temperature).emoji" :title="CRM.temp(l.temperature).label"></span>
+              </div>
+              <div class="ln" x-show="l.machine_type || l.interested_model">
+                <span x-html="CRM.machineIcon(l.machine_type, 'w-3 h-3')"></span>
+                <span class="truncate" x-text="[CRM.MACHINES[l.machine_type]?.short, l.interested_model].filter(Boolean).join(' · ')"></span>
+              </div>
+              <div class="ln">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span class="truncate" x-text="CRM.date(l.lead_date) + (l.next_followup_at && !['won','lost'].includes(l.stage) ? ' → ' + CRM.relDay(l.next_followup_at) : '')"></span>
+              </div>
+              <div class="ln" x-show="l.district || l.city">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span class="truncate" x-text="[l.city, l.district].filter(Boolean).join(', ')"></span>
+              </div>
+              <div class="amt" x-text="Number(l.expected_value) ? CRM.money(l.expected_value) : ''" x-show="Number(l.expected_value)"></div>
+              <div class="acts" :style="meta?.can?.manage ? '' : 'grid-template-columns:1fr'">
+                <a class="v" :href="BASE + '/crm/leads/' + l.id">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>View
+                </a>
+                <button type="button" class="e" x-show="meta?.can?.manage" @click="openLeadEdit(l)">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>Edit
+                </button>
+              </div>
+            </div>
+          </template>
+          <div x-show="!boardLoading && !pbCol(k).length" class="text-center text-[11.5px] cmuted py-8">No leads here</div>
+        </div>
+        <div class="pb-ft">
+          <span><b x-text="pbCol(k).length"></b> leads</span>
+          <b x-text="CRM.money(sumValue(pbCol(k)))"></b>
+        </div>
+      </div>
+    </template>
   </div>
 
   {{-- ═════ INQUIRY SUMMARY (all-time + current month) ═════ --}}
@@ -359,6 +469,7 @@
     </div>
   </div>
 
+  @include('crm._lead-drawer')
   @include('crm._activity-modals')
 </div>
 @endsection
@@ -370,13 +481,15 @@ function crmDash() {
   return {
     meta: null, d: {}, k: {}, s: {}, agenda: { counts: {} }, loading: true,
     period: 'month', rep: '', agTab: 'today',
+    board: [], boardLoading: true, flashCol: null,
+    PB_STAGES: CRM.PROGRESS.map(p => p[0]),
     periods: [['month', 'This month'], ['last', 'Last month'], ['quarter', 'This quarter'], ['year', 'This year']],
     greeting: h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening',
     todayLabel: new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
 
     async init() {
       this.meta = await CRM.loadMeta();
-      await Promise.all([this.load(), this.loadAgenda()]);
+      await Promise.all([this.load(), this.loadAgenda(), this.loadBoard()]);
       if (!this.agenda.counts.today && this.agenda.counts.overdue) this.agTab = 'overdue';
     },
     range() {
@@ -391,6 +504,32 @@ function crmDash() {
       try { this.d = await apiFetch('/crm/dashboard?' + p).then(r => r.json()); this.k = this.d.kpis; this.s = this.d.summary ?? {}; }
       finally { this.loading = false; }
     },
+    async loadBoard() {
+      this.boardLoading = true;
+      const p = new URLSearchParams({ view: 'board' }); if (this.rep) p.set('assigned_to', this.rep);
+      try { this.board = (await apiFetch('/crm/leads?' + p).then(r => r.json())).leads ?? []; }
+      catch (e) { this.board = []; }
+      finally { this.boardLoading = false; }
+    },
+    pbCol(k) { return this.board.filter(l => CRM.progressKey(l) === k); },
+    activeLeads() { return this.board.filter(l => !['won', 'lost'].includes(l.stage)); },
+    sumValue(list) { return list.reduce((a, l) => a + Number(l.expected_value || 0), 0); },
+    pbLabel(k) { return (CRM.PROGRESS.find(p => p[0] === k) ?? [k, k])[1]; },
+    pbColor(k) {
+      return { meeting_completed: '#6d28d9', demo_scheduled: '#c026d3', demo_completed: '#a21caf' }[k]
+          ?? CRM.stage(k).color;
+    },
+    pbPct(k) {
+      const total = ['won', 'lost'].includes(k) ? this.board.length : this.activeLeads().length;
+      return total ? Math.round(this.pbCol(k).length / total * 100) : 0;
+    },
+    scrollToCol(k) {
+      const el = document.getElementById('pb-col-' + k), box = this.$refs.pbBoard;
+      if (!el) return;
+      box.scrollTo({ left: el.offsetLeft - box.offsetLeft - 4, behavior: 'smooth' });
+      this.flashCol = k; setTimeout(() => this.flashCol = null, 1200);
+    },
+    onLeadSaved() { this.loadBoard(); this.load(); },
     async loadAgenda() {
       const a = await apiFetch('/crm/agenda?scope=' + (this.meta?.can?.view_all ? 'all' : 'mine')).then(r => r.json());
       if (this.rep) {
@@ -426,7 +565,7 @@ function crmDash() {
     funnelPct(n) { const max = Math.max(...(this.d.funnel ?? []).map(s => s.count), 1); return n / max * 100; },
     maxSource() { return Math.max(...(this.d.sources ?? []).map(s => s.count), 0); },
     trendPct(n) { const max = Math.max(...(this.d.trend ?? []).flatMap(m => [m.created, m.won]), 1); return n / max * 100; },
-    onActivityChanged() { this.loadAgenda(); this.load(); },
+    onActivityChanged() { this.loadAgenda(); this.load(); this.loadBoard(); },
   };
 }
 </script>
