@@ -232,6 +232,7 @@ function rolesPage() {
             { key: 'task_manager', label: 'Task Manager',         icon: '✅', color: '#4f46e5', bg: '#eef2ff', prefix: ['task_manager'] },
             { key: 'inquiries',   label: 'Inquiries & Leads',     icon: '📞', color: '#be123c', bg: '#fff1f2', prefix: ['inquiries'] },
             { key: 'crm',         label: 'CRM',                   icon: '🎯', color: '#7c3aed', bg: '#f5f3ff', prefix: ['crm'] },
+            { key: 'imports',     label: 'Machine Imports',       icon: '🚢', color: '#047857', bg: '#ecfdf5', prefix: ['imports'] },
             { key: 'admin',       label: 'Access Control & Settings', icon: '🔐', color: '#1B3EB6', bg: '#fafafa', prefix: ['users','roles','activity_log','settings','branches'] },
         ],
 

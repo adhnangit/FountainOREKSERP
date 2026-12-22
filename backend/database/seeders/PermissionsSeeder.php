@@ -126,6 +126,11 @@ class PermissionsSeeder extends Seeder
             'crm.delete',
             'crm.settings.manage',
 
+            // Machine Imports — India → Sri Lanka (also registered by migration 2026_12_22_120001)
+            'imports.view',
+            'imports.manage',
+            'imports.delete',
+
             // Office Directory
             'directory.view',
             'directory.create',
@@ -239,6 +244,7 @@ class PermissionsSeeder extends Seeder
                 'reports.view',
                 'calendar.view','calendar.create',
                 'crm.view','crm.view_all','crm.manage','crm.delete','crm.settings.manage',
+                'imports.view','imports.manage','imports.delete',
                 'directory.view','directory.create',
                 'users.view',
                 'branches.view',
@@ -269,6 +275,7 @@ class PermissionsSeeder extends Seeder
                 'cheques.view','cheques.update','cheques.process','cheques.details','cheques.history',
                 'expenses.view','expenses.approve',
                 'accounting.view','accounting.journal.create','accounting.reports','accounting.settings',
+                'imports.view','imports.manage',
                 'reports.view',
                 'calendar.view',
                 'directory.view',
@@ -291,6 +298,7 @@ class PermissionsSeeder extends Seeder
                 'grns.view','grns.create',
                 'supplier_invoices.view','supplier_invoices.create',
                 'suppliers.view','suppliers.create','suppliers.edit',
+                'imports.view','imports.manage',
                 'products.view',
                 'inventory.view',
                 'cheques.view','cheques.details',

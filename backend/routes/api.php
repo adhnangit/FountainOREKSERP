@@ -57,6 +57,8 @@ use App\Http\Controllers\Api\CrmActivityController;
 use App\Http\Controllers\Api\CrmQuotationController;
 use App\Http\Controllers\Api\CrmSettingsController;
 use App\Http\Controllers\Api\CrmDashboardController;
+use App\Http\Controllers\Api\ImportOrderController;
+use App\Http\Controllers\Api\ImportSupplierController;
 use App\Http\Controllers\Api\InquirySubjectController;
 use App\Http\Controllers\Api\InquiryStatusController;
 use App\Http\Controllers\Api\WorkTaskCategoryController;
@@ -398,6 +400,34 @@ Route::middleware(['auth:sanctum', 'branch.context'])->group(function () {
         Route::put('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'updateTemplate']);
         Route::delete('/crm/quotation-templates/{template}', [CrmQuotationController::class, 'destroyTemplate']);
         Route::post('/crm/settings/media', [CrmQuotationController::class, 'uploadImage']);
+    });
+
+    // Machine Imports — India → Sri Lanka procurement
+    Route::middleware('permission:imports.view')->group(function () {
+        Route::get('/imports/meta', [ImportOrderController::class, 'meta']);
+        Route::get('/imports/rate', [ImportOrderController::class, 'rate']);
+        Route::get('/imports/suppliers', [ImportSupplierController::class, 'index']);
+        Route::get('/imports/documents/{document}/file', [ImportOrderController::class, 'file']);
+        Route::get('/imports', [ImportOrderController::class, 'index']);
+        Route::get('/imports/{order}', [ImportOrderController::class, 'show'])->whereNumber('order');
+    });
+    Route::middleware('permission:imports.manage')->group(function () {
+        Route::post('/imports/suppliers', [ImportSupplierController::class, 'store']);
+        Route::put('/imports/suppliers/{supplier}', [ImportSupplierController::class, 'update']);
+        Route::post('/imports', [ImportOrderController::class, 'store']);
+        Route::patch('/imports/{order}', [ImportOrderController::class, 'update'])->whereNumber('order');
+        Route::put('/imports/{order}/items', [ImportOrderController::class, 'syncItems'])->whereNumber('order');
+        Route::post('/imports/{order}/payments', [ImportOrderController::class, 'storePayment'])->whereNumber('order');
+        Route::put('/imports/payments/{payment}', [ImportOrderController::class, 'updatePayment']);
+        Route::post('/imports/{order}/documents', [ImportOrderController::class, 'storeDocument'])->whereNumber('order');
+        Route::post('/imports/{order}/events', [ImportOrderController::class, 'storeEvent'])->whereNumber('order');
+    });
+    Route::middleware('permission:imports.delete')->group(function () {
+        Route::delete('/imports/{order}', [ImportOrderController::class, 'destroy'])->whereNumber('order');
+        Route::delete('/imports/suppliers/{supplier}', [ImportSupplierController::class, 'destroy']);
+        Route::delete('/imports/payments/{payment}', [ImportOrderController::class, 'destroyPayment']);
+        Route::delete('/imports/documents/{document}', [ImportOrderController::class, 'destroyDocument']);
+        Route::delete('/imports/events/{event}', [ImportOrderController::class, 'destroyEvent']);
     });
 
     // Directory — no dedicated edit/delete permission; "create" covers manage

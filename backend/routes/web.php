@@ -165,6 +165,10 @@ Route::get('/task-manager',            fn() => view('task-manager.dashboard'))->
 Route::get('/task-manager/board',      fn() => view('task-manager.board'))->name('task-manager.board');
 Route::get('/task-manager/categories', fn() => view('task-manager.categories'))->name('task-manager.categories');
 
+Route::get('/imports',              fn() => view('imports.index'))->name('imports.index');
+Route::get('/imports/companies',    fn() => view('imports.suppliers'))->name('imports.suppliers');
+Route::get('/imports/{id}',         fn() => view('imports.show'))->whereNumber('id')->name('imports.show');
+
 Route::get('/crm',                       fn() => view('crm.dashboard'))->name('crm.dashboard');
 Route::get('/crm/leads',                 fn() => view('crm.leads'))->name('crm.leads');
 Route::get('/crm/leads/{id}',            fn() => view('crm.lead-show'))->whereNumber('id')->name('crm.leads.show');

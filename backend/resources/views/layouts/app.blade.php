@@ -230,6 +230,7 @@ elseif (request()->is('hr*'))                                                   
 elseif (request()->is('task-manager*'))                                                                    $sec = 'task_manager';
 elseif (request()->is('inquiries*'))                                                                       $sec = 'inquiries';
 elseif (request()->is('crm*'))                                                                             $sec = 'crm';
+elseif (request()->is('imports*'))                                                                         $sec = 'imports';
 elseif (request()->is('access-control*') || request()->is('settings/branches*') || request()->is('settings/banks*') || request()->is('settings/districts-cities*') || request()->is('settings/dashboard-widgets*')) $sec = 'admin';
 @endphp
 
@@ -345,6 +346,25 @@ elseif (request()->is('access-control*') || request()->is('settings/branches*') 
         <div x-show="open.procurement && sidebarOpen" class="n-sub-list">
           <a href="{{ url('/purchase-orders') }}" class="n-sub {{ request()->is('purchase-orders*') ? 'active' : '' }}">Supplier Invoices</a>
           <a href="{{ url('/purchase-returns') }}" class="n-sub {{ request()->is('purchase-returns*') ? 'active' : '' }}">Purchase Returns</a>
+        </div>
+      </div>
+
+      {{-- MACHINE IMPORTS --}}
+      <div x-show="hasPerm('imports.view')">
+        <button @click="sidebarOpen ? toggle('imports') : null"
+                class="n-group {{ $sec === 'imports' ? 'sec-active' : '' }}"
+                :class="sidebarOpen ? '' : 'collapsed-btn'">
+          <div class="n-icon">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 14h18l-2.2 5.2a1.5 1.5 0 01-1.4.8H6.6a1.5 1.5 0 01-1.4-.8L3 14zM6 14V9h12v5M12 9V4m-2 0h4"/>
+            </svg>
+          </div>
+          <span x-show="sidebarOpen" class="flex-1 text-[13px]">Machine Imports</span>
+          <svg x-show="sidebarOpen" class="n-chevron w-3.5 h-3.5" :class="{'open': open.imports}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <div x-show="open.imports && sidebarOpen" class="n-sub-list">
+          <a href="{{ url('/imports') }}"           class="n-sub {{ request()->is('imports*') && !request()->is('imports/companies*') ? 'active' : '' }}">Import Orders</a>
+          <a href="{{ url('/imports/companies') }}" class="n-sub {{ request()->is('imports/companies*') ? 'active' : '' }}">Companies</a>
         </div>
       </div>
 
@@ -1149,6 +1169,7 @@ function layout() {
       task_manager: '{{ $sec }}' === 'task_manager',
       inquiries:   '{{ $sec }}' === 'inquiries',
       crm:         '{{ $sec }}' === 'crm',
+      imports:     '{{ $sec }}' === 'imports',
       admin:       '{{ $sec }}' === 'admin',
     },
     hasPerm(p) {

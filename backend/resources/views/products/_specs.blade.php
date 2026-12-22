@@ -65,96 +65,33 @@
   </div>
 </div>
 
+@include('products._spec-lib')
 @once
 @push('scripts')
 <script>
-// The standard machine fields, in the order the brochure lists them; the hint is the example shown in the empty box.
-const PRODUCT_SPEC_TEMPLATE = [
-  ['Type', 'e.g. 13 carbonated soft drink valves with club soda lever, 1 non-carbonated juice'],
-  ['Size (Inch)', 'e.g. 48x33x38 (LxWxH)'],
-  ['Pump', 'e.g. Procon pump, made in USA'],
-  ['Motor', 'e.g. 1/4 HP Crompton copper motor'],
-  ['Body', 'e.g. Fully stainless steel food grade 304, heavy gauge, 100% S.S structure'],
-  ['Carbonator', 'e.g. Carbonator made of S.S 304'],
-  ['Inbuilt Water Tank', 'e.g. 250 litre water storage + 40 litre'],
-  ['Chiller', 'e.g. Super strong cooling system, 1.5 Ton'],
-  ['Compressor', 'e.g. Kirloskar Emerson (CR22)'],
-  ['Syrup Tank', 'e.g. Brand new SS flavour tank'],
-  ['Valve', 'e.g. Imported Lancer soda premix valve'],
-  ['PVC Pipe', 'e.g. All food grade PVC pipe'],
-  ['CO2 Regulator', 'e.g. Misatu CO2 regulator'],
-  ['Show', 'e.g. LED frame for branding'],
-];
-
+// Product form wrapper around the shared SpecLib (products/_spec-lib).
 function productSpecMixin() {
-  let k = 0;
-  const norm = (t) => String(t ?? '').toLowerCase().replace(/pcv/g, 'pvc').replace(/[^a-z0-9]/g, '');
-  const hintFor = (label) => PRODUCT_SPEC_TEMPLATE.find(([l]) => norm(l) === norm(label))?.[1] ?? '';
   return {
     specPasteOpen: false,
     specPasteText: '',
     /** Rows for the editor: saved rows, or the blank machine fields for a product that has none. */
-    specRows(saved) {
-      const rows = (saved ?? []).length ? saved : PRODUCT_SPEC_TEMPLATE.map(([label]) => ({ label, value: '' }));
-      return rows.map(r => ({ label: r.label ?? '', value: r.value ?? '', hint: hintFor(r.label), _k: ++k }));
-    },
-    specFilled() { return this.form.specifications.filter(s => s.label.trim() && s.value.trim()).length; },
-    specMissing() {
-      const have = new Set(this.form.specifications.map(s => norm(s.label)));
-      return PRODUCT_SPEC_TEMPLATE.filter(([l]) => !have.has(norm(l)));
-    },
+    specRows(saved) { return SpecLib.rows(saved); },
+    specFilled() { return SpecLib.filled(this.form.specifications); },
+    specMissing() { return SpecLib.missing(this.form.specifications); },
     specDragArmed: null, specDragFrom: null, specDragOver: null,
-    moveSpec(from, to) {
-      const rows = this.form.specifications;
-      if (from === null || to < 0 || to >= rows.length || from === to) return;
-      rows.splice(to, 0, rows.splice(from, 1)[0]);
-    },
-    addSpec() { this.form.specifications.push({ label: '', value: '', hint: '', _k: ++k }); },
-    addSpecTemplate() { this.specMissing().forEach(([label, hint]) => this.form.specifications.push({ label, value: '', hint, _k: ++k })); },
-    // Fit the box to its text (border included), so it never needs a scrollbar.
-    specGrow(el) { el.style.height = 'auto'; el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px'; },
+    moveSpec(from, to) { SpecLib.move(this.form.specifications, from, to); },
+    addSpec() { this.form.specifications.push(SpecLib.row()); },
+    addSpecTemplate() { SpecLib.addMissing(this.form.specifications); },
+    specGrow(el) { SpecLib.grow(el); },
     /** What the API receives: filled rows only, without the editor's own fields. */
-    specPayload() {
-      return this.form.specifications.map(s => ({ label: s.label.trim(), value: s.value.trim() })).filter(s => s.label && s.value);
-    },
-    /** "Label : value" lines → fill matching rows (a near match counts, e.g. "Inbuild" = "Inbuilt"); add the rest. */
+    specPayload() { return SpecLib.payload(this.form.specifications); },
     applySpecPaste() {
-      const known = [...PRODUCT_SPEC_TEMPLATE.map(([l]) => l), ...this.form.specifications.map(s => s.label)].filter(Boolean);
-      const parsed = [];
-      for (let line of this.specPasteText.split(/\r?\n/)) {
-        line = line.trim();
-        if (!line) continue;
-        let m = line.match(/^([^:]{1,40}?)\s*:\s*(.*)$/);
-        if (!m) {
-          // "Compressor Kirloskar …" — a known label with the colon left out
-          const lbl = known.find(l => norm(line).startsWith(norm(l)) && norm(l).length >= 3);
-          if (lbl && line.length > lbl.length) m = [null, line.slice(0, lbl.length), line.slice(lbl.length)];
-        }
-        if (m) {
-          let [, label, value] = m;
-          const unit = value.match(/^(\([^)]*\))\s*:\s*(.*)$/);   // "Size : (Inch) : 48x33x38"
-          if (unit) { label += ' ' + unit[1]; value = unit[2]; }
-          parsed.push({ label: label.trim(), value: value.trim() });
-        } else if (parsed.length) {
-          const p = parsed[parsed.length - 1];
-          p.value = (p.value + (/^\d/.test(line) ? '\n' : ' ') + line).trim();   // "1 Non Carbonated …" starts a new item
-        } else {
-          parsed.push({ label: 'Details', value: line });
-        }
-      }
-      if (!parsed.length) { toast('Nothing to fill — use one "Label : value" per line', 'error'); return; }
-      const key = (t) => norm(t).slice(0, 4);
-      let filled = 0, added = 0;
-      for (const p of parsed) {
-        const row = this.form.specifications.find(s => norm(s.label) === norm(p.label))
-                 ?? this.form.specifications.find(s => key(s.label) && key(s.label) === key(p.label));
-        if (row) { row.value = p.value; filled++; }
-        else { this.form.specifications.push({ label: p.label, value: p.value, hint: '', _k: ++k }); added++; }
-      }
+      const r = SpecLib.applyPaste(this.form.specifications, this.specPasteText);
+      if (!r) { toast('Nothing to fill — use one "Label : value" per line', 'error'); return; }
       this.specPasteText = '';
       this.specPasteOpen = false;
       this.$nextTick(() => this.$root.querySelectorAll('textarea').forEach(el => el.style.height && this.specGrow(el)));
-      toast(filled + ' field' + (filled === 1 ? '' : 's') + ' filled' + (added ? ', ' + added + ' added' : ''), 'success');
+      toast(r.filled + ' field' + (r.filled === 1 ? '' : 's') + ' filled' + (r.added ? ', ' + r.added + ' added' : ''), 'success');
     },
   };
 }
